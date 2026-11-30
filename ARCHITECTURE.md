@@ -1,4 +1,4 @@
-# How __TITLE__ is built
+# How IRS Migration 2023–2024 is built
 
 A static site: HTML, CSS and plain JavaScript, no framework and no bundler. Everything runs in the browser.
 

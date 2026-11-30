@@ -1,10 +1,10 @@
-# __TITLE__
+# IRS Migration 2023–2024
 
-**Live:** [corey.sciu.to/__NAME__](https://corey.sciu.to/__NAME__/)
+**Live:** [corey.sciu.to/irs-migration](https://corey.sciu.to/irs-migration/)
 
 How it's built: [ARCHITECTURE.md](ARCHITECTURE.md).
 
-__DESCRIPTION__
+Who moved in and out of Massachusetts and seven comparison states from 2023 to 2024, by income and age, from IRS tax returns.
 
 Built with [Claude Code](https://claude.com/claude-code).
 

@@ -1,6 +1,6 @@
-# __TITLE__
+# IRS Migration 2023–2024
 
-__DESCRIPTION__
+Who moved in and out of Massachusetts and seven comparison states from 2023 to 2024, by income and age, from IRS tax returns.
 
 Follow the app standards in [csciuto/app-template STANDARDS.md](https://github.com/csciuto/app-template/blob/main/STANDARDS.md).
 In short: tests gate the deploy; logic in plain, unit-tested files; browser tests at desktop and phone size with
@@ -9,7 +9,7 @@ tests pass.
 
 ## This app
 
-- Lives at https://corey.sciu.to/__NAME__/. `.github/workflows/deploy.yml` tests, stamps the version and
+- Lives at https://corey.sciu.to/irs-migration/. `.github/workflows/deploy.yml` tests, stamps the version and
   publishes on every push to `main`.
 - Keep `index.html` at the repo root. If the app moves (e.g. into `docs/`), update the repo's homepage URL, the
   `og:` tags, the workflow's version-stamp file list, and `APP`/`PREVIEW` in `e2e/smoke.spec.js`.
