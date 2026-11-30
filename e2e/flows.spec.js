@@ -1,0 +1,76 @@
+const { test, expect } = require('@playwright/test');
+
+test('the headline and the state table come from the data', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('#takeaway')).toContainText('Florida had the biggest net gain in movers’ income (+$15.84B)');
+  await expect(page.locator('#takeaway')).toContainText('Massachusetts came out −18,278 returns');
+  const rows = page.locator('#state-table tbody tr');
+  await expect(rows).toHaveCount(8);
+  await expect(rows.first()).toHaveClass(/hl/);
+  await expect(rows.first().locator('td').nth(3)).toHaveText('−18,278');
+});
+
+test('every chart draws, with eight panels by income and by age', async ({ page }) => {
+  await page.goto('/');
+  for (const d of ['ov', 'grp', 'combo', 'heat']) await expect(page.locator(`[data-draw="${d}"] svg`)).toHaveCount(1);
+  await expect(page.locator('[data-panels="inc"] svg')).toHaveCount(8);
+  await expect(page.locator('[data-panels="age"] svg')).toHaveCount(8);
+  await expect(page.locator('[data-draw="heat"] svg rect')).toHaveCount(42);
+});
+
+test('measure buttons redraw and go into the URL', async ({ page }) => {
+  await page.goto('/');
+  const ov = page.locator('.seg[data-ctl="ov"]');
+  await expect(ov.getByRole('button', { name: 'Income (AGI)' })).toHaveAttribute('aria-pressed', 'true');
+  await ov.getByRole('button', { name: 'Returns' }).click();
+  await expect(ov.getByRole('button', { name: 'Returns' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page).toHaveURL(/\?ov=returns$/);
+  await expect(page.locator('[data-draw="ov"] svg')).toHaveAttribute('aria-label', /^Returns moving into each state/);
+});
+
+test('group pickers fill the group table', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#grp-age').selectOption('6');
+  await page.locator('#grp-inc').selectOption('0');
+  await expect(page).toHaveURL(/ga=6/);
+  await expect(page).toHaveURL(/gi=0/);
+  await expect(page.locator('#group-table tbody tr')).toHaveCount(8);
+  await expect(page.locator('#group-table tbody tr').first().locator('td').first()).toHaveText('Massachusetts');
+});
+
+test('state picker and grid measure switch the combined charts and legend', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#combo-state').selectOption('FL');
+  await expect(page.locator('[data-draw="combo"] svg')).toHaveAttribute('aria-label', /Florida/);
+  await page.locator('.seg[data-ctl="heat"]').getByRole('button', { name: "Leavers' income vs. stayers'" }).click();
+  await expect(page.locator('[data-heat-legend="rich"]')).toBeVisible();
+  await expect(page.locator('[data-heat-legend="net"]')).toBeHidden();
+  await expect(page).toHaveURL(/st=FL/);
+  await expect(page).toHaveURL(/heat=rich/);
+});
+
+test('a shared link opens with its settings', async ({ page }) => {
+  await page.goto('/?inc=rate&incSame=1&st=NY&heat=ratio&ga=1&gi=3');
+  await expect(page.locator('.seg[data-ctl="inc"] button[data-v="rate"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('input[data-same="incSame"]')).toBeChecked();
+  await expect(page.locator('#combo-state')).toHaveValue('NY');
+  await expect(page.locator('#grp-age')).toHaveValue('1');
+  await expect(page.locator('#grp-inc')).toHaveValue('3');
+  await expect(page.locator('[data-heat-legend="ratio"]')).toBeVisible();
+});
+
+test('pointing at a bar shows its numbers @desktop', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('[data-draw="ov"] rect.hit').first().hover();
+  const tip = page.locator('[data-draw="ov"] .tip');
+  await expect(tip).toBeVisible();
+  await expect(tip).toContainText('Massachusetts');
+  await expect(tip).toContainText('Net');
+});
+
+test('charts fit a phone screen without sideways scrolling', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('#takeaway b').first()).toBeVisible();
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+});

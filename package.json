@@ -3,6 +3,7 @@
   "private": true,
   "scripts": {
     "serve": "python3 -m http.server 8090",
+    "data": "python3 scripts/extract.py",
     "test": "node --test 'tests/*.test.js'",
     "test:e2e": "playwright test",
     "test:all": "npm test && npm run test:e2e",

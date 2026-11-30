@@ -18,3 +18,8 @@ test('the page has a version stamp for the deploy to fill in', () => {
 test('link-preview tags point at this app', { skip: isTemplate }, () => {
   assert.match(html, /<meta property="og:image" content="https:\/\/corey\.sciu\.to\/[^"]+\/preview\.png">/);
 });
+
+test('the notes page has a version stamp too', () => {
+  const help = fs.readFileSync(require.resolve('../help.html'), 'utf8');
+  assert.match(help, /<span class="version" title="Version">dev<\/span>/);
+});
