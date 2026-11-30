@@ -69,3 +69,6 @@ tr.hl td { font-weight: 600; }
 .help li { margin: 6px 0; }
 .help h2 { margin-top: 24px; }
 .card + .bar { margin-top: 14px; }
+/* button and header hints */
+.has-tip { text-decoration: underline dotted; text-underline-offset: 3px; cursor: help; }
+.hint { position: absolute; z-index: 10; max-width: min(300px, calc(100vw - 32px)); white-space: normal; pointer-events: none; }

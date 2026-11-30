@@ -27,7 +27,7 @@
     <h2 id="h-overview">In and out, by state</h2>
     <div class="bar">
       <div class="seg" data-ctl="ov" role="group" aria-label="Measure">
-        <button type="button" data-v="returns">Returns</button><button type="button" data-v="people">People</button><button type="button" data-v="agi">Income (AGI)</button><button type="button" data-v="rate">% of state's filers</button>
+        <button type="button" data-v="returns" data-tip="Tax returns. One return = one household.">Returns</button><button type="button" data-v="people" data-tip="Everyone on the returns: filers, spouses and dependents.">People</button><button type="button" data-v="agi" data-tip="Movers' total 2024 adjusted gross income.">Income (AGI)</button><button type="button" data-v="rate" data-tip="Returns that moved ÷ all of the state's 2023 returns.">% of state's filers</button>
       </div>
     </div>
     <figure class="card" id="overview-chart">
@@ -38,8 +38,8 @@
       <table id="state-table">
         <thead><tr>
           <th scope="col">State</th><th scope="col">Returns in</th><th scope="col">Returns out</th><th scope="col">Net returns</th>
-          <th scope="col">Net people</th><th scope="col">Net income (AGI)</th><th scope="col">Left, % of filers</th>
-          <th scope="col">Arrived, % of filers</th><th scope="col">$200K+ share of net income</th>
+          <th scope="col">Net people</th><th scope="col">Net income (AGI)</th><th scope="col"><span class="has-tip" tabindex="0" data-tip="Returns that left ÷ all of the state's 2023 returns.">Left, % of filers</span></th>
+          <th scope="col"><span class="has-tip" tabindex="0" data-tip="Returns that arrived ÷ all of the state's 2023 returns.">Arrived, % of filers</span></th><th scope="col"><span class="has-tip" tabindex="0" data-tip="Net income change from $200K+ returns ÷ the state's total net income change. Blank when they move in opposite directions.">$200K+ share of net income</span></th>
         </tr></thead>
         <tbody></tbody>
       </table>
@@ -65,8 +65,8 @@
     <div class="table-wrap" tabindex="0" role="region" aria-label="Group by state">
       <table id="group-table">
         <thead><tr>
-          <th scope="col">State</th><th scope="col">Group's 2023 filers</th><th scope="col">Left, % of group</th><th scope="col">Arrived, % of group</th>
-          <th scope="col">Net, % of group</th><th scope="col">Left, all filers</th><th scope="col">Leaves vs. state average</th>
+          <th scope="col">State</th><th scope="col"><span class="has-tip" tabindex="0" data-tip="The group's returns in 2023: stayed, moved within the state, or left.">Group's 2023 filers</span></th><th scope="col"><span class="has-tip" tabindex="0" data-tip="Returns that left ÷ that group's 2023 returns in the state.">Left, % of group</span></th><th scope="col"><span class="has-tip" tabindex="0" data-tip="Returns that arrived ÷ that group's 2023 returns in the state.">Arrived, % of group</span></th>
+          <th scope="col"><span class="has-tip" tabindex="0" data-tip="(Returns in − out) ÷ that group's 2023 returns in the state.">Net, % of group</span></th><th scope="col"><span class="has-tip" tabindex="0" data-tip="Returns that left ÷ all of the state's 2023 returns.">Left, all filers</span></th><th scope="col"><span class="has-tip" tabindex="0" data-tip="The group's leaving rate ÷ the rate for all the state's returns. 2.00× = twice as likely to leave.">Leaves vs. state average</span></th>
         </tr></thead>
         <tbody></tbody>
       </table>
@@ -78,7 +78,7 @@
     <p class="note">2024 AGI. Top bracket is $200K+.</p>
     <div class="bar">
       <div class="seg" data-ctl="inc" role="group" aria-label="Measure by income">
-        <button type="button" data-v="returns">Returns</button><button type="button" data-v="people">People</button><button type="button" data-v="agi">Income (AGI)</button><button type="button" data-v="rate">% of group</button>
+        <button type="button" data-v="returns" data-tip="Tax returns. One return = one household.">Returns</button><button type="button" data-v="people" data-tip="Everyone on the returns: filers, spouses and dependents.">People</button><button type="button" data-v="agi" data-tip="Movers' total 2024 adjusted gross income.">Income (AGI)</button><button type="button" data-v="rate" data-tip="Returns that moved ÷ that group's 2023 returns in the state.">% of group</button>
       </div>
       <label class="check"><input type="checkbox" data-same="incSame"> Same scale for every state</label>
     </div>
@@ -93,7 +93,7 @@
     <p class="note">Age of the primary filer.</p>
     <div class="bar">
       <div class="seg" data-ctl="age" role="group" aria-label="Measure by age">
-        <button type="button" data-v="returns">Returns</button><button type="button" data-v="people">People</button><button type="button" data-v="agi">Income (AGI)</button><button type="button" data-v="rate">% of group</button>
+        <button type="button" data-v="returns" data-tip="Tax returns. One return = one household.">Returns</button><button type="button" data-v="people" data-tip="Everyone on the returns: filers, spouses and dependents.">People</button><button type="button" data-v="agi" data-tip="Movers' total 2024 adjusted gross income.">Income (AGI)</button><button type="button" data-v="rate" data-tip="Returns that moved ÷ that group's 2023 returns in the state.">% of group</button>
       </div>
       <label class="check"><input type="checkbox" data-same="ageSame"> Same scale for every state</label>
     </div>
@@ -108,7 +108,7 @@
     <div class="bar">
       <select id="combo-state" aria-label="State"></select>
       <div class="seg" data-ctl="combo" role="group" aria-label="Measure by age and income">
-        <button type="button" data-v="returns">Returns</button><button type="button" data-v="people">People</button><button type="button" data-v="agi">Income (AGI)</button>
+        <button type="button" data-v="returns" data-tip="Tax returns. One return = one household.">Returns</button><button type="button" data-v="people" data-tip="Everyone on the returns: filers, spouses and dependents.">People</button><button type="button" data-v="agi" data-tip="Movers' total 2024 adjusted gross income.">Income (AGI)</button>
       </div>
     </div>
     <figure class="card" id="combined-chart">
@@ -121,7 +121,7 @@
     </figure>
     <div class="bar">
       <div class="seg" data-ctl="heat" role="group" aria-label="Grid measure">
-        <button type="button" data-v="returns">Net returns</button><button type="button" data-v="agi">Net income</button><button type="button" data-v="rate">Net, % of group</button><button type="button" data-v="out">Left, % of group</button><button type="button" data-v="ratio">Leaves vs. state average</button><button type="button" data-v="comp">% of state's net change</button><button type="button" data-v="rich">Leavers' income vs. stayers'</button>
+        <button type="button" data-v="returns" data-tip="Returns in − returns out.">Net returns</button><button type="button" data-v="agi" data-tip="Movers' 2024 income in − out.">Net income</button><button type="button" data-v="rate" data-tip="(Returns in − out) ÷ the cell's 2023 returns in the state.">Net, % of group</button><button type="button" data-v="out" data-tip="Returns that left ÷ the cell's 2023 returns in the state.">Left, % of group</button><button type="button" data-v="ratio" data-tip="The cell's leaving rate ÷ the leaving rate of all the state's returns. 2.00× = twice as likely to leave.">Leaves vs. state average</button><button type="button" data-v="comp" data-tip="The cell's net returns ÷ the state's total net returns.">% of state's net change</button><button type="button" data-v="rich" data-tip="Average 2024 income of returns that left ÷ of returns that stayed.">Leavers' income vs. stayers'</button>
       </div>
     </div>
     <figure class="card" id="combined-grid">

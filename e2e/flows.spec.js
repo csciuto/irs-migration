@@ -74,3 +74,34 @@ test('charts fit a phone screen without sideways scrolling', async ({ page }) =>
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+test('measure buttons explain what they count @desktop', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('.seg[data-ctl="ov"] button[data-v="rate"]').hover();
+  await expect(page.locator('#hint')).toBeVisible();
+  await expect(page.locator('#hint')).toHaveText("Returns that moved ÷ all of the state's 2023 returns.");
+  await page.locator('.seg[data-ctl="heat"] button[data-v="people"], .seg[data-ctl="age"] button[data-v="people"]').first().hover();
+  await expect(page.locator('#hint')).toContainText('dependents');
+  await page.mouse.move(0, 0);
+  await expect(page.locator('#hint')).toBeHidden();
+});
+
+test('a tap shows the hint on a phone', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'phone only');
+  await page.goto('/');
+  const b = page.locator('.seg[data-ctl="heat"] button[data-v="ratio"]');
+  await b.tap();
+  await expect(b).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#hint')).toBeVisible();
+  await expect(page.locator('#hint')).toContainText('twice as likely');
+});
+
+test('table headers with a % explain the division, from the keyboard too', async ({ page }) => {
+  await page.goto('/');
+  const h = page.locator('#group-table [data-tip]').filter({ hasText: 'Left, % of group' });
+  await h.focus();
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#hint')).toContainText("÷ that group's 2023 returns in the state");
+  await expect(h).toHaveAttribute('aria-describedby', 'hint');
+});

@@ -28,7 +28,7 @@ app.js              draws with d3: diverging bars, stacked bars, the age × inco
                     wires the controls to the URL
 scripts/extract.py  downloads 2324inmigall.csv and writes data.js
 tests/              migration.test.js (data, logic, headline, formats, URL), page.test.js
-e2e/                smoke, main flows (controls, URL, tooltips, phone width), axe on both pages
+e2e/                smoke, main flows (controls, URL, tooltips, hints, phone width), axe on both pages
 ```
 
 ## How it fits together
@@ -56,6 +56,9 @@ flowchart LR
 - **Income is 2024 AGI** (`y2_agi` columns), in thousands of dollars in the file, dollars on the page.
 - **The headline is computed**, not typed: `takeaway()` picks the biggest gain and loss and Massachusetts'
   numbers, and a test pins its exact text.
+- **Hints say what's divided by what.** Measure buttons and the % table headers carry `data-tip`; one shared
+  `#hint` element shows it on mouse hover, keyboard focus (wired with `aria-describedby`) or a tap, which
+  phones need since they can't hover. A tap hint hides after four seconds.
 - **Labels measured before layout.** Axis widths come from measuring tick text; x labels rotate when they would
   collide, so charts fit from phone width up. Charts redraw on a width change.
 

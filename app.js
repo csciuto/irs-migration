@@ -325,8 +325,49 @@
     document.querySelectorAll('input[data-same]').forEach((box) => { box.checked = S[box.dataset.same] === '1'; });
   }
 
+  // Hints on measure buttons and table headers: hover, keyboard focus, or a tap (phones can't hover).
+  function hints() {
+    const hint = document.createElement('div');
+    hint.className = 'tip hint';
+    hint.id = 'hint';
+    hint.setAttribute('role', 'tooltip');
+    hint.hidden = true;
+    document.body.appendChild(hint);
+    let owner = null, timer;
+    const show = (el, ms) => {
+      clearTimeout(timer);
+      if (owner && owner !== el) owner.removeAttribute('aria-describedby');
+      owner = el;
+      hint.textContent = el.dataset.tip;
+      hint.hidden = false;
+      el.setAttribute('aria-describedby', 'hint');
+      const r = el.getBoundingClientRect();
+      const w = hint.offsetWidth;
+      const left = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), document.documentElement.clientWidth - w - 8);
+      hint.style.left = left + window.scrollX + 'px';
+      hint.style.top = r.bottom + window.scrollY + 6 + 'px';
+      if (ms) timer = setTimeout(hide, ms);
+    };
+    const hide = () => {
+      clearTimeout(timer);
+      hint.hidden = true;
+      if (owner) owner.removeAttribute('aria-describedby');
+      owner = null;
+    };
+    document.querySelectorAll('[data-tip]').forEach((el) => {
+      el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') show(el); });
+      el.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') hide(); });
+      el.addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') show(el, 4000); });
+      el.addEventListener('focus', () => { if (el.matches(':focus-visible')) show(el); });
+      el.addEventListener('blur', hide);
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hide(); });
+    window.addEventListener('scroll', () => { if (owner && !owner.matches(':focus')) hide(); }, { passive: true });
+  }
+
   // ---- build ----
   function build() {
+    hints();
     ['inc', 'age'].forEach((kind) => {
       const grid = $(`[data-panels="${kind}"]`);
       STATES.forEach((st) => {
