@@ -332,7 +332,8 @@
     probe.style.cssText = 'position:absolute;visibility:hidden;white-space:pre;font:inherit';
     probe.textContent = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].text : '';
     sel.parentNode.appendChild(probe);
-    sel.style.width = Math.ceil(probe.getBoundingClientRect().width + parseFloat(getComputedStyle(sel).paddingRight) + 1) + 'px';
+    const cs = getComputedStyle(sel);
+    sel.style.width = Math.ceil(probe.getBoundingClientRect().width + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + 1) + 'px';
     probe.remove();
   }
 
