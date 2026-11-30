@@ -77,13 +77,13 @@
   </section>
 
   <section id="groups" aria-labelledby="h-groups">
-    <h2 id="h-groups" class="pick">Is <select id="grp-age" aria-label="Age group">
+    <h2 id="h-groups" class="pick">Is <span class="picker"><select id="grp-age" aria-label="Age group">
         <option value="0">all ages</option><option value="1">Under 26</option><option value="2">26–34</option><option value="3">35–44</option>
         <option value="4">45–54</option><option value="5">55–64</option><option value="6">65+</option>
-      </select> at <select id="grp-inc" aria-label="Income bracket">
+      </select></span> at <span class="picker"><select id="grp-inc" aria-label="Income bracket">
         <option value="0">all incomes</option><option value="1">Under $10K</option><option value="2">$10K–25K</option><option value="3">$25K–50K</option>
         <option value="4">$50K–75K</option><option value="5">$75K–100K</option><option value="6">$100K–200K</option><option value="7">$200K+</option>
-      </select> leaving faster than everyone else?</h2>
+      </select></span> leaving faster than average?</h2>
     <figure class="card" id="group-chart">
       <div class="legend"><span><i class="sw in"></i>Arrived, % of group</span><span><i class="sw out"></i>Left, % of group</span><span><i class="sw net"></i>Net</span><span><i class="sw ref"></i>All filers in the state</span></div>
       <div class="chart" data-draw="grp"></div>
@@ -100,7 +100,7 @@
   </section>
 
   <section id="combined" aria-labelledby="h-combined">
-    <h2 id="h-combined" class="pick"><select id="combo-state" aria-label="State"></select> by age and income</h2>
+    <h2 id="h-combined" class="pick"><span class="picker"><select id="combo-state" aria-label="State"></select></span> by age and income</h2>
     <figure class="card" id="combined-chart">
       <div class="card-head">
         <div class="ctl"><span class="ctl-label" id="lbl-combo">Measure</span><div class="seg" data-ctl="combo" role="group" aria-labelledby="lbl-combo">

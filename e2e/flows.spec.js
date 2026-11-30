@@ -128,3 +128,17 @@ test('all-state views come first, then pick-a-group, then one state', async ({ p
   const ids = await page.locator('main > section').evaluateAll((els) => els.map((e) => e.id));
   expect(ids).toEqual(['overview', 'income', 'age', 'groups', 'combined']);
 });
+
+test('heading dropdowns read as part of the question', async ({ page }) => {
+  await page.goto('/');
+  const shown = await page.locator('#h-groups').evaluate((h) => {
+    const c = h.cloneNode(true);
+    c.querySelectorAll('select').forEach((sel, i) => sel.replaceWith(h.querySelectorAll('select')[i].selectedOptions[0].text));
+    return c.textContent.replace(/\s+/g, ' ').trim();
+  });
+  expect(shown).toBe('Is 26–34 at $200K+ leaving faster than average?');
+  const short = await page.locator('#grp-age').evaluate((e) => e.offsetWidth);
+  await page.locator('#grp-age').selectOption('0');
+  const long = await page.locator('#grp-age').evaluate((e) => e.offsetWidth);
+  expect(long).toBeGreaterThan(short);   // sized to the chosen option
+});

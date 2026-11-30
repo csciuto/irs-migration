@@ -323,6 +323,17 @@
     $('#grp-inc').value = S.gi;
     $('#combo-state').value = S.st;
     document.querySelectorAll('input[data-same]').forEach((box) => { box.checked = S[box.dataset.same] === '1'; });
+    document.querySelectorAll('h2.pick select').forEach(fitSelect);
+  }
+
+  // A heading dropdown reads as part of the sentence: as wide as its chosen option, not its longest one.
+  function fitSelect(sel) {
+    const probe = document.createElement('span');
+    probe.style.cssText = 'position:absolute;visibility:hidden;white-space:pre;font:inherit';
+    probe.textContent = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].text : '';
+    sel.parentNode.appendChild(probe);
+    sel.style.width = Math.ceil(probe.getBoundingClientRect().width + parseFloat(getComputedStyle(sel).paddingRight) + 1) + 'px';
+    probe.remove();
   }
 
   // Hints on measure buttons and table headers: hover, keyboard focus, or a tap (phones can't hover).

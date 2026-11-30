@@ -75,5 +75,9 @@ tr.hl td { font-weight: 600; }
 .card-head { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin: 0 0 12px; }
 .ctl { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
 .ctl-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
-h2.pick { line-height: 1.9; }
-h2.pick select { font: inherit; font-weight: 600; padding: 1px 6px; margin: 0 2px; border: 1px solid var(--rule); border-bottom: 2px solid var(--fg); border-radius: 6px; background: var(--panel); color: var(--fg); cursor: pointer; }
+h2.pick { line-height: 1.5; }
+h2.pick .picker { position: relative; display: inline-block; white-space: nowrap; }
+h2.pick .picker::after { content: "▾"; position: absolute; right: 0; top: 50%; transform: translateY(-48%); font-size: .8em; color: var(--in); pointer-events: none; }
+h2.pick select { appearance: none; -webkit-appearance: none; font: inherit; color: var(--in); background: transparent; border: 0; border-bottom: 2px solid var(--in); border-radius: 0; padding: 0 .75em 0 0; margin: 0; cursor: pointer; }
+h2.pick select:hover { border-bottom-style: dashed; }
+h2.pick select option { color: var(--fg); background: var(--panel); font-weight: 400; }
