@@ -18,7 +18,9 @@ Dev only: Node's built-in test runner, Playwright + axe-core (browser and access
 ## Files
 
 ```
-index.html          the page: headline, five sections of charts and tables, controls
+index.html          the page: headline, then all-state views (overview, by income, by age), a pick-a-group
+                    comparison and one state up close; pickers that change a whole section sit in its
+                    heading, a chart's own controls sit in its card
 help.html           notes: how to read each measure, what the data covers, the source
 style.css           both pages' styles and theme tokens
 data.js             IRS_COLUMNS and IRS_ROWS: 8 states × 8 AGI classes × 7 age groups (generated)

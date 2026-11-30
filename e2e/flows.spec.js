@@ -105,3 +105,26 @@ test('table headers with a % explain the division, from the keyboard too', async
   await expect(page.locator('#hint')).toContainText("÷ that group's 2023 returns in the state");
   await expect(h).toHaveAttribute('aria-describedby', 'hint');
 });
+
+test('each control sits with the chart it changes', async ({ page }) => {
+  await page.goto('/');
+  // chart controls: inside the card that holds their chart
+  const inCard = { ov: '[data-draw="ov"]', inc: '[data-panels="inc"]', age: '[data-panels="age"]', combo: '[data-draw="combo"]', heat: '[data-draw="heat"]' };
+  for (const [ctl, chart] of Object.entries(inCard)) {
+    await expect(page.locator(`figure.card:has(.seg[data-ctl="${ctl}"]) ${chart}`), ctl).toHaveCount(1);
+  }
+  for (const [box, chart] of [['incSame', '[data-panels="inc"]'], ['ageSame', '[data-panels="age"]']]) {
+    await expect(page.locator(`figure.card:has(input[data-same="${box}"]) ${chart}`), box).toHaveCount(1);
+  }
+  // section-wide pickers: in the heading of the section whose charts they change
+  for (const [sel, sec, charts] of [['#grp-age', '#groups', ['grp']], ['#grp-inc', '#groups', ['grp']], ['#combo-state', '#combined', ['combo', 'heat']]]) {
+    await expect(page.locator(`${sec} h2 ${sel}`), sel).toHaveCount(1);
+    for (const c of charts) await expect(page.locator(`${sec} [data-draw="${c}"]`)).toHaveCount(1);
+  }
+});
+
+test('all-state views come first, then pick-a-group, then one state', async ({ page }) => {
+  await page.goto('/');
+  const ids = await page.locator('main > section').evaluateAll((els) => els.map((e) => e.id));
+  expect(ids).toEqual(['overview', 'income', 'age', 'groups', 'combined']);
+});
