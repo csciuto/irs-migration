@@ -86,4 +86,8 @@ test('URL state: defaults stay out of the address, bad values fall back', () => 
   assert.deepEqual(m.readState(m.writeState(s), CODES), s);
   assert.equal(m.readState('?zoom=7', CODES).zoom, null);   // ages have six blocks
   assert.deepEqual(m.readState('?s=XX&view=bogus', CODES).list, ['MA', 'FL']);
+  const none = m.readState('?s=', CODES);
+  assert.deepEqual(none.list, []);                       // every state removed
+  assert.equal(m.writeState(none), '?s=');
+  assert.deepEqual(m.readState(m.writeState(none), CODES).list, []);
 });

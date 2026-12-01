@@ -49,7 +49,14 @@ test('add and remove states', async ({ page }) => {
   await page.getByRole('button', { name: 'Remove Massachusetts' }).click();
   await expect(page.locator('#pair figure')).toHaveCount(1);
   await expect(page.locator('.pill')).toHaveCount(1);
-  await expect(page.locator('.pill .x')).toBeHidden();   // the last one stays
+  await page.getByRole('button', { name: 'Remove Rhode Island' }).click();   // the last one can go too
+  await expect(page.locator('.pill')).toHaveCount(0);
+  await expect(page.locator('#pair .empty')).toHaveText('No states. Add one above.');
+  await expect(page).toHaveURL(/\?s=$/);
+  await page.reload();
+  await expect(page.locator('.pill')).toHaveCount(0);   // stays empty, not back to the default pair
+  await page.locator('#add').selectOption('TX');
+  await expect(page.locator('#pair figure h2')).toHaveText('Texas');
 });
 
 test('all fifty states and DC can be added', async ({ page }) => {

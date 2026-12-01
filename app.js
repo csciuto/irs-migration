@@ -208,6 +208,13 @@
   }
 
   function cards() {
+    if (!S.list.length) {
+      const p = document.createElement('p');
+      p.className = 'empty';
+      p.textContent = 'No states. Add one above.';
+      $('#pair').replaceChildren(p);
+      return;
+    }
     $('#pair').replaceChildren(...S.list.map((st) => {
       const fig = document.createElement('figure');
       fig.className = 'card';
@@ -250,7 +257,6 @@
       x.className = 'x';
       x.textContent = '×';
       x.setAttribute('aria-label', 'Remove ' + NAME[st]);
-      x.hidden = S.list.length < 2;
       x.addEventListener('click', () => set({ list: S.list.filter((s) => s !== st) }));
       pill.append(svg.node(), txt, x);
       return pill;

@@ -51,6 +51,7 @@ figure { margin: 0; }
 .pill .x { font: inherit; font-size: 18px; line-height: 1; border: 0; background: none; color: var(--muted); cursor: pointer; padding: 0 6px; align-self: center; }
 .pill .x:hover { color: var(--fg); }
 .card { scroll-margin-top: 12px; }
+.empty { color: var(--muted); margin: 24px 0; }
 .crumb button { font: inherit; font-size: 14px; padding: 4px 10px; border: 1px solid var(--rule); border-radius: 8px; background: var(--panel); color: var(--fg); cursor: pointer; }
 .crumb b { font-size: 16px; }
 #add { font: inherit; font-size: 14px; padding: 5px 8px; border: 1px dashed var(--muted); border-radius: 8px; background: var(--panel); color: var(--fg); cursor: pointer; }

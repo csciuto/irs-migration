@@ -75,7 +75,8 @@ function readState(search, codes) {
   const pick = (k, ok, def) => (ok.includes(q.get(k)) ? q.get(k) : def);
   const list = [...new Set((q.get('s') || '').toUpperCase().split(',').filter((c) => codes.includes(c)))];
   const s = {
-    list: list.length ? list : DEFAULT_STATES.filter((c) => codes.includes(c)),
+    // ?s= (empty) means every state was removed; no s at all means the default pair
+    list: list.length || q.get('s') === '' ? list : DEFAULT_STATES.filter((c) => codes.includes(c)),
     view: pick('view', VIEWS, '2023'),
     size: pick('size', SIZES, 'people'),
     nest: pick('nest', NESTS, 'age'),
@@ -94,7 +95,7 @@ function writeState(s) {
   if (s.size !== 'people') q.set('size', s.size);
   if (s.nest !== 'age') q.set('nest', s.nest);
   if (s.zoom != null) q.set('zoom', String(s.zoom));
-  const str = q.toString().replace(/%2C/g, ',');
+  const str = q.toString().replace(/%2C/g, ',').replace(/^s=$/, 's=');
   return str ? '?' + str : '';
 }
 
