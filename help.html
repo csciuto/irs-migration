@@ -15,18 +15,20 @@
   <h2>Reading the treemaps</h2>
   <ul>
     <li>Each state gets one box. Its area is split into blocks for age groups (or income bands), and each block into the other. Every state's box is the same size, so you compare makeup, not population.</li>
-    <li><b>2023</b> sizes each piece by its 2023 filers: everyone who filed a return in the state, whether they stayed, moved within the state or moved away. Labels show the number and its share of the state (or of the group, when zoomed in).</li>
-    <li><b>2024</b> is 2023 plus moves in, minus moves out. The boxes keep their places, so you can flip between the years and see how little changes.</li>
+    <li>Every box counts the same set of returns: those filed in both 2023 and 2024. <b>2023</b> places them where they were filed in 2023: stayed, moved within the state, or moved away. Labels show the number and its share of the state (or of the group, when zoomed in).</li>
+    <li><b>2024</b> places the same returns where they were filed in 2024, which works out to 2023 plus moves in, minus moves out. The boxes keep their places, so you can flip between the years and see how little changes.</li>
     <li><b>Change</b> keeps the 2023 sizes and colors each piece by its net moves: blue gained, orange lost. "%" is the net divided by that piece's own 2023 size. The darkest shade is set by the boxes on screen, and the legend says what it stands for.</li>
     <li>Click a block, or tab to it and press Enter, to zoom every state into that group. On a phone, tap once to see the numbers and again to zoom.</li>
   </ul>
 
   <h2>What the data covers</h2>
   <ul>
-    <li>The IRS matches Form 1040 returns filed in calendar 2023 and 2024 and compares their addresses. A return whose state changed counts as a move. One return is a household; "people" counts everyone on the return.</li>
-    <li>"2024" here is not a count of 2024 filers. This file has no births, deaths, first-time filers or people who stopped filing, so 2024 = 2023 + moves in − moves out.</li>
+    <li>The IRS matches Form 1040 returns filed in calendar 2023 and 2024 by taxpayer ID and compares their addresses. A return whose state changed counts as a move. One return is a household; "people" counts everyone on the return.</li>
+    <li>Only returns filed in both years are counted, in 2023 and in 2024 alike. Someone who died or stopped filing after 2023, or who filed for the first time in 2024, is in neither year. A 2023 dependent who filed on their own in 2024 is matched through the return that claimed them and included; someone claimed as a dependent in 2024 is left out.</li>
+    <li>2023 and 2024 are filing years. Returns filed in 2023 report 2022 income; returns filed in 2024 report 2023 income.</li>
+    <li>The address is the mailing address on the return, which isn't always where someone lives. Returns with no ZIP code, or a ZIP that doesn't match the state, are left out.</li>
     <li>This is the gross migration file: moves between the 50 states and DC. It leaves out moves to and from other countries and returns with negative AGI, so its totals differ a little from the IRS state-to-state files and from figures quoted in the press.</li>
-    <li>Income (AGI) is 2024 adjusted gross income, and income bands also come from 2024 AGI, after the move. Someone who moved for a raise counts at the new income. The IRS publishes AGI in thousands of dollars, rounded per cell.</li>
+    <li>Income (AGI) is the adjusted gross income on the 2024 returns (the 2023 tax year), in both the 2023 and 2024 views, so the change shows moves rather than raises. Income bands come from the same 2024 returns, after the move: someone who moved for a raise counts at the new income. The IRS publishes AGI in thousands of dollars, rounded per cell.</li>
     <li>The top band is $200K and up; nothing in this file isolates filers with $1 million or more.</li>
     <li>Age is the primary filer's age. The IRS folds cells with fewer than 10 returns into a neighboring one.</li>
   </ul>

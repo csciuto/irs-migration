@@ -121,7 +121,7 @@ test('on a phone, the first tap shows numbers and the second zooms', async ({ pa
 test('buttons explain themselves @desktop', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: '2024', exact: true }).hover();
-  await expect(page.locator('#hint')).toContainText('2023 + moves in − moves out');
+  await expect(page.locator('#hint')).toContainText('where they were filed in 2024');
 });
 
 test('fits a phone screen without sideways scrolling', async ({ page }) => {

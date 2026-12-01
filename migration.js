@@ -19,8 +19,9 @@ function indexRows(rows) {
   };
 }
 
-// A state's 2023 filers are those who stayed, moved within the state, or left. 2024 = 2023 + in − out
-// (this file has no births, deaths or new filers). AGI is 2024 income, in thousands in the file.
+// The file counts returns filed in both 2023 and 2024. A state's 2023 count is those that stayed, moved within the
+// state, or left; 2024 is the same returns by where they filed in 2024 = 2023 + in − out. AGI is from the 2024
+// returns (the 2023 tax year), in thousands in the file.
 const MEASURES = {
   people: { base: (r) => r.stay_people + r.within_state_people + r.out_people, in: (r) => r.in_people, out: (r) => r.out_people, unit: 'people' },
   agi: { base: (r) => (r.stay_agi_k + r.within_state_agi_k + r.out_agi_k) * 1000, in: (r) => r.in_agi_k * 1000, out: (r) => r.out_agi_k * 1000, unit: 'income' },

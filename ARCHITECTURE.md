@@ -46,9 +46,11 @@ flowchart LR
 
 - **One box per state, all the same size.** Each state's treemap fills the same area, so states compare by makeup,
   not population. Blocks are age groups (or income bands) and cells are the other dimension.
-- **2023, 2024, change.** A cell's 2023 size is its filers who stayed, moved within the state or left (the IRS
-  `nonmig`, `samest` and `outflow` columns). 2024 adds moves in and subtracts moves out; the file has no births,
-  deaths or new filers. The change view keeps the 2023 layout and colors each cell by net ÷ its 2023 size.
+- **2023, 2024, change.** The IRS file counts only returns filed in both years. A cell's 2023 size is those that
+  stayed, moved within the state or left (the IRS `nonmig`, `samest` and `outflow` columns); 2024 is the same
+  returns by where they filed in 2024, which is 2023 + moves in − moves out. Income is the `y2_agi` columns (2024
+  returns, 2023 tax year) in both views. The change view keeps the 2023 layout and colors each cell by net ÷ its
+  2023 size.
 - **Boxes stay put between years.** The layout is computed for 2023 and then re-run with 2024 values through
   `treemapResquarify`, which keeps the arrangement and only resizes, so flipping years shows how small the change is.
 - **Shared color scale.** The darkest change shade is the 90th percentile of |change| among the boxes on screen,
@@ -71,7 +73,8 @@ flowchart LR
 
 ## Known limits
 
-- One year pair (2023 → 2024). "2024" is 2023 plus migration, not a count of 2024 filers.
+- One year pair (2023 → 2024), and only returns filed in both years: deaths, first-time filers and people who
+  stopped filing are in neither year.
 - The IRS top band is $200K+; millionaires can't be separated out.
 - The gross file leaves out international moves and negative-AGI returns.
 - Narrow cells can't fit a label; their numbers are in the tooltip.
