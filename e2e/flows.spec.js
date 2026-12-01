@@ -166,6 +166,10 @@ test('clicking a state in the strip jumps to its card', async ({ page }) => {
 
 test('every state name fits its pill', async ({ page }) => {
   await page.goto('/?s=DC,NC,SC,MA');
-  const cut = await page.locator('.pill .pname').evaluateAll((ns) => ns.filter((n) => n.scrollWidth > n.clientWidth).map((n) => n.textContent));
+  // nothing spills out of a pill, whatever the font (long names wrap to a second line)
+  const cut = await page.locator('.pill').evaluateAll((ps) => ps.filter((p) => p.scrollWidth > p.clientWidth + 1 || p.scrollHeight > p.clientHeight + 1)
+    .map((p) => p.querySelector('.pname').textContent));
   expect(cut).toEqual([]);
+  const sizes = await page.locator('.pill').evaluateAll((ps) => ps.map((p) => `${p.offsetWidth}x${p.offsetHeight}`));
+  expect(new Set(sizes).size).toBe(1);
 });

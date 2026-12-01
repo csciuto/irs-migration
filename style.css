@@ -44,7 +44,8 @@ figure { margin: 0; }
 .pill { display: flex; align-items: center; gap: 8px; width: 258px; height: 64px; padding: 4px 4px 4px 6px; box-sizing: border-box; border: 1px solid var(--rule); border-radius: 999px; background: var(--panel); }
 .pill .sz { flex: none; display: block; }
 .pill .ptxt { display: flex; flex-direction: column; line-height: 1.25; flex: 1; min-width: 0; }
-.pill .pname, .pill .pval { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pill .pval { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pill .pname { overflow-wrap: anywhere; }   /* a long name wraps to a second line rather than being cut */
 .pill .pname { font-weight: 600; font-size: 14px; text-decoration: none; }
 .pill .pname:hover { text-decoration: underline; }
 .pill .pval { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
