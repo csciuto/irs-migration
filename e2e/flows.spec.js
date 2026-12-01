@@ -143,7 +143,8 @@ test('fits a phone screen without sideways scrolling', async ({ page }) => {
 test("the strip shows each state's real size side by side, on one scale", async ({ page }) => {
   await page.goto('/?s=CA,MA,RI');
   await expect(page.locator('.pill .pname')).toHaveText(['California', 'Massachusetts', 'Rhode Island']);
-  await expect(page.locator('#lbl-strip')).toHaveText("Each state's people, to scale");
+  const boxes = await page.locator('.pill').evaluateAll((ps) => ps.map((p) => `${p.offsetWidth}x${p.offsetHeight}`));
+  expect(new Set(boxes).size).toBe(1);             // every pill the same size
   const r = await page.locator('.pill .sz circle').evaluateAll((cs) => cs.map((c) => +c.getAttribute('r')));
   expect(r[0]).toBeCloseTo(26, 1);                 // California is the largest state
   expect(r[0] > r[1] && r[1] > r[2]).toBe(true);
@@ -161,4 +162,10 @@ test('clicking a state in the strip jumps to its card', async ({ page }) => {
   await page.locator('.pill .pname', { hasText: 'Texas' }).click();
   await expect(page).toHaveURL(/#card-TX$/);
   await expect(page.locator('#card-TX')).toBeInViewport();
+});
+
+test('every state name fits its pill', async ({ page }) => {
+  await page.goto('/?s=DC,NC,SC,MA');
+  const cut = await page.locator('.pill .pname').evaluateAll((ns) => ns.filter((n) => n.scrollWidth > n.clientWidth).map((n) => n.textContent));
+  expect(cut).toEqual([]);
 });

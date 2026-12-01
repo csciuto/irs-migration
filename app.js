@@ -231,14 +231,13 @@
   function strip() {
     const m = MEASURES[S.size], f = fmtOf(m), yr = S.view === 'change' ? '2023' : S.view, D = dims();
     const R0 = 26, rad = (v) => R0 * Math.sqrt(v / maxTotal(m, yr));
-    $('#lbl-strip').textContent = `Each state's ${S.zoom != null ? 'total and ' + D.oName[S.zoom] + ' ' : ''}${m.unit}${S.view === 'change' ? ' in 2023' : ''}, to scale`;
     const add = $('#add');
     const pills = S.list.map((st) => {
       const total = get(st, 0, 0), v = at(m, total, yr);
       const pill = document.createElement('div');
       pill.className = 'pill';
       pill.dataset.st = st;
-      const r0 = Math.max(1.5, rad(v)), c = r0 + 1;   // the box fits the circle, so small states make small pills
+      const r0 = Math.max(1.5, rad(v)), c = R0 + 1;   // every pill the same size; the circle centered in a fixed box
       const svg = d3.create('svg').attr('class', 'sz').attr('width', 2 * c).attr('height', 2 * c).attr('aria-hidden', 'true');
       svg.append('circle').attr('cx', c).attr('cy', c).attr('r', r0).style('fill', 'var(--chip)').style('stroke', 'var(--fg)').style('stroke-width', 1.25);
       if (S.zoom != null) svg.append('circle').attr('cx', c).attr('cy', c).attr('r', rad(at(m, D.group(st, S.zoom), yr))).style('fill', COLORS[S.zoom - 1]);
@@ -246,6 +245,7 @@
       name.className = 'pname';
       name.href = '#card-' + st;
       name.textContent = NAME[st];
+      name.title = NAME[st];
       const val = document.createElement('span');
       val.className = 'pval';
       val.textContent = f(v) + (S.zoom != null ? ` · ${D.oShort[S.zoom]} ${f(at(m, D.group(st, S.zoom), yr))}` : '');
