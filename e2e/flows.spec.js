@@ -203,3 +203,10 @@ test('box labels keep their % where it fits, one decimal from 1% up', async ({ p
   expect(texts).toContain('6.8%');                                  // 45–54 · $200K+: 6.77% of people
   if (!isMobile) expect(texts.filter((t) => /%/.test(t)).length).toBeGreaterThanOrEqual(18);
 });
+
+test('title and subtitle', async ({ page }) => {
+  await page.goto('/');
+  await expect(page).toHaveTitle('Interstate Migration');
+  await expect(page.locator('h1')).toHaveText('Interstate Migration');
+  await expect(page.locator('.sub-title')).toHaveText('IRS tax returns, 2023 → 2024');
+});

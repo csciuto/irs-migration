@@ -1,4 +1,4 @@
-# How IRS Migration 2023–2024 is built
+# How Interstate Migration is built
 
 A static page: two HTML pages, one stylesheet, two scripts and one data file. No framework and no bundler.
 Everything runs in the browser.

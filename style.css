@@ -21,6 +21,7 @@ body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.5 var(--
 a { color: inherit; }
 .wrap { max-width: 1120px; margin: 0 auto; padding: 28px 16px 32px; }
 h1 { font-family: var(--serif); font-weight: 400; font-size: clamp(24px, 4vw, 34px); line-height: 1.15; margin: 0 0 12px; text-wrap: balance; }
+.sub-title { margin: -8px 0 14px; color: var(--muted); font-size: 15px; }
 h2 { font-size: 18px; font-weight: 600; margin: 0 0 8px; }
 .dek { color: var(--muted); margin: 0 0 8px; max-width: 70ch; }
 figure { margin: 0; }

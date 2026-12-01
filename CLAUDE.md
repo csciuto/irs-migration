@@ -1,4 +1,4 @@
-# IRS Migration 2023–2024
+# Interstate Migration (IRS tax returns, 2023 → 2024)
 
 Who moved in and out of Massachusetts and seven comparison states from 2023 to 2024, by income and age, from IRS tax returns.
 
