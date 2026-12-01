@@ -4,11 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>IRS Migration 2023–2024</title>
-  <meta name="description" content="Who moved in and out of Massachusetts and seven comparison states from 2023 to 2024, by income and age, from IRS tax returns.">
+  <meta name="description" content="Who lives in each state by age and income, and what moving between states changed from 2023 to 2024, from IRS tax returns.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://corey.sciu.to/irs-migration/">
   <meta property="og:title" content="IRS Migration 2023–2024">
-  <meta property="og:description" content="Who moved in and out of Massachusetts and seven comparison states from 2023 to 2024, by income and age, from IRS tax returns.">
+  <meta property="og:description" content="Who lives in each state by age and income, and what moving between states changed from 2023 to 2024, from IRS tax returns.">
   <meta property="og:image" content="https://corey.sciu.to/irs-migration/preview.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -17,119 +17,29 @@
 </head>
 <body>
 <main class="wrap" id="app">
-  <header id="top">
-    <h1>Who moves in and out: IRS migration, 2023 → 2024</h1>
-    <p class="dek">Tax returns that changed state between 2023 and 2024: Massachusetts and seven comparison states.</p>
-    <p class="take" id="takeaway" aria-live="polite"></p>
-  </header>
+  <h1>IRS migration, 2023 → 2024</h1>
 
-  <section id="overview" aria-labelledby="h-overview">
-    <h2 id="h-overview">In and out, by state</h2>
-    <figure class="card" id="overview-chart">
-      <div class="card-head">
-        <div class="ctl"><span class="ctl-label" id="lbl-ov">Measure</span><div class="seg" data-ctl="ov" role="group" aria-labelledby="lbl-ov">
-        <button type="button" data-v="returns" data-tip="Tax returns. One return = one household.">Returns</button><button type="button" data-v="people" data-tip="Everyone on the returns: filers, spouses and dependents.">People</button><button type="button" data-v="agi" data-tip="Movers' total 2024 adjusted gross income.">Income (AGI)</button><button type="button" data-v="rate" data-tip="Returns that moved ÷ all of the state's 2023 returns.">% of state's filers</button>
-      </div></div>
-      </div>
-      <div class="legend"><span><i class="sw in"></i>Moved in (up)</span><span><i class="sw out"></i>Moved out (down)</span><span><i class="sw net"></i>Net</span></div>
-      <div class="chart" data-draw="ov"></div>
-    </figure>
-    <div class="table-wrap" tabindex="0" role="region" aria-label="State totals">
-      <table id="state-table">
-        <thead><tr>
-          <th scope="col">State</th><th scope="col">Returns in</th><th scope="col">Returns out</th><th scope="col">Net returns</th>
-          <th scope="col">Net people</th><th scope="col">Net income (AGI)</th><th scope="col"><span class="has-tip" tabindex="0" data-tip="Returns that left ÷ all of the state's 2023 returns.">Left, % of filers</span></th>
-          <th scope="col"><span class="has-tip" tabindex="0" data-tip="Returns that arrived ÷ all of the state's 2023 returns.">Arrived, % of filers</span></th><th scope="col"><span class="has-tip" tabindex="0" data-tip="Net income change from $200K+ returns ÷ the state's total net income change. Blank when they move in opposite directions.">$200K+ share of net income</span></th>
-        </tr></thead>
-        <tbody></tbody>
-      </table>
-    </div>
-  </section>
+  <div class="controls">
+    <div class="ctl"><span class="ctl-label" id="lbl-view">View</span><div class="seg" data-ctl="view" role="group" aria-labelledby="lbl-view">
+      <button type="button" data-v="2023" data-tip="Everyone who filed in the state in 2023.">2023</button><button type="button" data-v="2024" data-tip="2023 + moves in − moves out. Leaves out births, deaths and new filers.">2024</button><button type="button" data-v="change" data-tip="Moves in − moves out. Blue = gained, orange = lost; darker = bigger for its size.">Change</button>
+    </div></div>
+    <div class="ctl"><span class="ctl-label" id="lbl-size">Size by</span><div class="seg" data-ctl="size" role="group" aria-labelledby="lbl-size">
+      <button type="button" data-v="people" data-tip="Everyone on the returns: filers, spouses and dependents.">People</button><button type="button" data-v="agi" data-tip="Total 2024 adjusted gross income.">Income (AGI)</button>
+    </div></div>
+    <div class="ctl"><span class="ctl-label" id="lbl-nest">Blocks</span><div class="seg" data-ctl="nest" role="group" aria-labelledby="lbl-nest">
+      <button type="button" data-v="age" data-tip="Blocks are age groups, split into income bands.">Ages → incomes</button><button type="button" data-v="inc" data-tip="Blocks are income bands, split into age groups.">Incomes → ages</button>
+    </div></div>
+  </div>
+  <p class="dek" id="sub"></p>
+  <div class="key" id="key"></div>
 
-  <section id="income" aria-labelledby="h-income">
-    <h2 id="h-income">By income bracket</h2>
-    <p class="note">2024 AGI. Top bracket is $200K+.</p>
-    <figure class="card" id="income-charts">
-      <div class="card-head">
-        <div class="ctl"><span class="ctl-label" id="lbl-inc">Measure</span><div class="seg" data-ctl="inc" role="group" aria-labelledby="lbl-inc">
-        <button type="button" data-v="returns" data-tip="Tax returns. One return = one household.">Returns</button><button type="button" data-v="people" data-tip="Everyone on the returns: filers, spouses and dependents.">People</button><button type="button" data-v="agi" data-tip="Movers' total 2024 adjusted gross income.">Income (AGI)</button><button type="button" data-v="rate" data-tip="Returns that moved ÷ that group's 2023 returns in the state.">% of group</button>
-      </div></div>
-        <label class="check"><input type="checkbox" data-same="incSame"> Same scale for every state</label>
-      </div>
-      <div class="legend"><span><i class="sw in"></i>Moved in (up)</span><span><i class="sw out"></i>Moved out (down)</span><span><i class="sw net"></i>Net</span></div>
-      <div class="grid" data-panels="inc"></div>
-    </figure>
-  </section>
+  <div class="bar2">
+    <span class="crumb" id="crumb" hidden><button type="button" id="unzoom">← All</button> <b id="zoom-name"></b></span>
+    <select id="add" aria-label="Add a state"></select>
+  </div>
+  <div class="pair" id="pair"></div>
 
-  <section id="age" aria-labelledby="h-age">
-    <h2 id="h-age">By age</h2>
-    <p class="note">Age of the primary filer.</p>
-    <figure class="card" id="age-charts">
-      <div class="card-head">
-        <div class="ctl"><span class="ctl-label" id="lbl-age">Measure</span><div class="seg" data-ctl="age" role="group" aria-labelledby="lbl-age">
-        <button type="button" data-v="returns" data-tip="Tax returns. One return = one household.">Returns</button><button type="button" data-v="people" data-tip="Everyone on the returns: filers, spouses and dependents.">People</button><button type="button" data-v="agi" data-tip="Movers' total 2024 adjusted gross income.">Income (AGI)</button><button type="button" data-v="rate" data-tip="Returns that moved ÷ that group's 2023 returns in the state.">% of group</button>
-      </div></div>
-        <label class="check"><input type="checkbox" data-same="ageSame"> Same scale for every state</label>
-      </div>
-      <div class="legend"><span><i class="sw in"></i>Moved in (up)</span><span><i class="sw out"></i>Moved out (down)</span><span><i class="sw net"></i>Net</span></div>
-      <div class="grid" data-panels="age"></div>
-    </figure>
-  </section>
-
-  <section id="groups" aria-labelledby="h-groups">
-    <h2 id="h-groups" class="pick">Is <span class="picker"><select id="grp-age" aria-label="Age group">
-        <option value="0">all ages</option><option value="1">Under 26</option><option value="2">26–34</option><option value="3">35–44</option>
-        <option value="4">45–54</option><option value="5">55–64</option><option value="6">65+</option>
-      </select></span> at <span class="picker"><select id="grp-inc" aria-label="Income bracket">
-        <option value="0">all incomes</option><option value="1">Under $10K</option><option value="2">$10K–25K</option><option value="3">$25K–50K</option>
-        <option value="4">$50K–75K</option><option value="5">$75K–100K</option><option value="6">$100K–200K</option><option value="7">$200K+</option>
-      </select></span> leaving faster than average?</h2>
-    <figure class="card" id="group-chart">
-      <div class="legend"><span><i class="sw in"></i>Arrived, % of group</span><span><i class="sw out"></i>Left, % of group</span><span><i class="sw net"></i>Net</span><span><i class="sw ref"></i>All filers in the state</span></div>
-      <div class="chart" data-draw="grp"></div>
-    </figure>
-    <div class="table-wrap" tabindex="0" role="region" aria-label="Group by state">
-      <table id="group-table">
-        <thead><tr>
-          <th scope="col">State</th><th scope="col"><span class="has-tip" tabindex="0" data-tip="The group's returns in 2023: stayed, moved within the state, or left.">Group's 2023 filers</span></th><th scope="col"><span class="has-tip" tabindex="0" data-tip="Returns that left ÷ that group's 2023 returns in the state.">Left, % of group</span></th><th scope="col"><span class="has-tip" tabindex="0" data-tip="Returns that arrived ÷ that group's 2023 returns in the state.">Arrived, % of group</span></th>
-          <th scope="col"><span class="has-tip" tabindex="0" data-tip="(Returns in − out) ÷ that group's 2023 returns in the state.">Net, % of group</span></th><th scope="col"><span class="has-tip" tabindex="0" data-tip="Returns that left ÷ all of the state's 2023 returns.">Left, all filers</span></th><th scope="col"><span class="has-tip" tabindex="0" data-tip="The group's leaving rate ÷ the rate for all the state's returns. 2.00× = twice as likely to leave.">Leaves vs. state average</span></th>
-        </tr></thead>
-        <tbody></tbody>
-      </table>
-    </div>
-  </section>
-
-  <section id="combined" aria-labelledby="h-combined">
-    <h2 id="h-combined" class="pick"><span class="picker"><select id="combo-state" aria-label="State"></select></span> by age and income</h2>
-    <figure class="card" id="combined-chart">
-      <div class="card-head">
-        <div class="ctl"><span class="ctl-label" id="lbl-combo">Measure</span><div class="seg" data-ctl="combo" role="group" aria-labelledby="lbl-combo">
-        <button type="button" data-v="returns" data-tip="Tax returns. One return = one household.">Returns</button><button type="button" data-v="people" data-tip="Everyone on the returns: filers, spouses and dependents.">People</button><button type="button" data-v="agi" data-tip="Movers' total 2024 adjusted gross income.">Income (AGI)</button>
-      </div></div>
-      </div>
-      <div class="legend">
-        <span><span class="ramp" data-ramp="in"></span>Moved in, &lt;$10K → $200K+</span>
-        <span><span class="ramp" data-ramp="out"></span>Moved out, &lt;$10K → $200K+</span>
-        <span><i class="sw net"></i>Net</span>
-      </div>
-      <div class="chart" data-draw="combo"></div>
-    </figure>
-    <figure class="card" id="combined-grid">
-      <div class="card-head">
-        <div class="ctl"><span class="ctl-label" id="lbl-heat">Measure</span><div class="seg" data-ctl="heat" role="group" aria-labelledby="lbl-heat">
-        <button type="button" data-v="returns" data-tip="Returns in − returns out.">Net returns</button><button type="button" data-v="agi" data-tip="Movers' 2024 income in − out.">Net income</button><button type="button" data-v="rate" data-tip="(Returns in − out) ÷ the cell's 2023 returns in the state.">Net, % of group</button><button type="button" data-v="out" data-tip="Returns that left ÷ the cell's 2023 returns in the state.">Left, % of group</button><button type="button" data-v="ratio" data-tip="The cell's leaving rate ÷ the leaving rate of all the state's returns. 2.00× = twice as likely to leave.">Leaves vs. state average</button><button type="button" data-v="comp" data-tip="The cell's net returns ÷ the state's total net returns.">% of state's net change</button><button type="button" data-v="rich" data-tip="Average 2024 income of returns that left ÷ of returns that stayed.">Leavers' income vs. stayers'</button>
-      </div></div>
-      </div>
-      <div class="legend" data-heat-legend="net"><span><i class="sw in"></i>Net gain</span><span><i class="sw out"></i>Net loss</span></div>
-      <div class="legend" data-heat-legend="out" hidden><span><i class="sw out"></i>Left, % of the cell's 2023 filers</span></div>
-      <div class="legend" data-heat-legend="ratio" hidden><span><i class="sw out"></i>Leaves faster than average</span><span><i class="sw in"></i>Slower</span><span>1.00× = state average</span></div>
-      <div class="legend" data-heat-legend="rich" hidden><span><i class="sw out"></i>Leavers earn more</span><span><i class="sw in"></i>Earn less</span><span>1.00× = same as stayers</span></div>
-      <div class="legend" data-heat-legend="comp" hidden><span><i class="sw out"></i>Group lost filers</span><span><i class="sw in"></i>Gained</span><span>Cells add to 100%</span></div>
-      <div class="chart heat" data-draw="heat"></div>
-    </figure>
-  </section>
-
-  <p class="cite">Source: IRS Statistics of Income, <a href="https://www.irs.gov/statistics/soi-tax-stats-migration-data-2023-2024">U.S. Population Migration Data, 2023–2024</a>, gross migration file. <a href="help.html">Notes on the data</a></p>
+  <p class="cite">Source: IRS Statistics of Income, <a href="https://www.irs.gov/statistics/soi-tax-stats-migration-data-2023-2024">U.S. Population Migration Data, 2023–2024</a>. 2024 = 2023 + moves in − moves out. <a href="help.html">Notes</a></p>
 </main>
 <footer class="foot">Questions: corey.sciuto+migration@gmail.com · <a href="help.html">Notes</a> · <a href="https://github.com/csciuto/irs-migration/blob/main/ARCHITECTURE.md">How it's built</a> · <a href="https://corey.sciu.to/projects/">More projects</a> · <span class="version" title="Version">dev</span></footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js" integrity="sha512-vc58qvvBdrDR4etbxMdlTt4GBQk1qjvyORR2nrsPsFPyrs+/u5c3+1Ct6upOgdZoIl7eq6k3a1UPDSNAQi/32A==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>

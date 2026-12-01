@@ -4,38 +4,35 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Notes · IRS Migration 2023–2024</title>
-  <meta name="description" content="How to read the IRS migration charts, and what the data covers.">
+  <meta name="description" content="How to read the IRS migration treemaps, and what the data covers.">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <main class="wrap help" id="help">
-  <p><a href="./">← Back to the charts</a></p>
+  <p><a href="./">← Back to the treemaps</a></p>
   <h1>Notes on the data</h1>
 
-  <h2>Reading the charts</h2>
+  <h2>Reading the treemaps</h2>
   <ul>
-    <li>Moves in are drawn above the line, moves out below it, and the net is a diamond.</li>
-    <li>"% of state's filers" and "% of group" divide by the returns that group filed in 2023 in that state: those who didn't move, those who moved to another county in the same state, and those who moved out. That lets big and small states be compared.</li>
-    <li>In "Is one group leaving faster than everyone else?", the dashed marks are the same two rates for all filers in the state. A bar that runs past its dash means the group moves more than the state's average filer.</li>
-    <li>"Leaves vs. state average" is the group's departure rate divided by the departure rate of all filers in that state; 2.00× means twice as likely to leave.</li>
-    <li>"% of state's net change" divides a group's net by the state's total net, so the cells add up to 100%.</li>
-    <li>"Leavers' income vs. stayers'" divides the average 2024 AGI of returns that moved out by the average for returns that didn't move, in the same age and income cell. Small cells, such as under-26 filers at $200K+, rest on a few hundred returns.</li>
-    <li>"$200K+ share of net income" is left blank where that bracket and the state total move in opposite directions.</li>
-    <li>The small charts by income and by age each have their own scale unless "Same scale for every state" is on. In the income-and-age grid, darker means further from zero (or from 1.00×), relative to that state's largest cell.</li>
+    <li>Each state gets one box. Its area is split into blocks for age groups (or income bands), and each block into the other. Every state's box is the same size, so you compare makeup, not population.</li>
+    <li><b>2023</b> sizes each piece by its 2023 filers: everyone who filed a return in the state, whether they stayed, moved within the state or moved away. Labels show the number and its share of the state (or of the group, when zoomed in).</li>
+    <li><b>2024</b> is 2023 plus moves in, minus moves out. The boxes keep their places, so you can flip between the years and see how little changes.</li>
+    <li><b>Change</b> keeps the 2023 sizes and colors each piece by its net moves: blue gained, orange lost. "%" is the net divided by that piece's own 2023 size. The darkest shade is set by the boxes on screen, and the legend says what it stands for.</li>
+    <li>Click a block, or tab to it and press Enter, to zoom every state into that group. On a phone, tap once to see the numbers and again to zoom.</li>
   </ul>
 
   <h2>What the data covers</h2>
   <ul>
-    <li>The IRS matches Form 1040 returns filed in calendar 2023 and 2024 and compares their addresses. A return whose state changed counts as a move. One return is a household, and "people" counts everyone on the return.</li>
-    <li>This is the gross migration file, which covers moves between the 50 states and DC. It leaves out moves to and from other countries and returns with negative AGI, so its totals differ a little from the IRS state-to-state files and from figures quoted in the press.</li>
-    <li>Income (AGI) is the 2024 adjusted gross income of the people who moved, and the income bracket also comes from 2024 AGI. The IRS publishes AGI in thousands of dollars, rounded per cell.</li>
-    <li>Brackets use 2024 income, after the move. Someone who moved for a better-paying job is counted at the new income, so the $200K+ movers include people who weren't earning that before they moved.</li>
-    <li>The top bracket is $200K and up. Nothing in this file isolates filers with $1 million or more.</li>
-    <li>Age is the primary filer's age. The IRS folds cells with fewer than 10 returns into a neighboring bracket.</li>
+    <li>The IRS matches Form 1040 returns filed in calendar 2023 and 2024 and compares their addresses. A return whose state changed counts as a move. One return is a household; "people" counts everyone on the return.</li>
+    <li>"2024" here is not a count of 2024 filers. This file has no births, deaths, first-time filers or people who stopped filing, so 2024 = 2023 + moves in − moves out.</li>
+    <li>This is the gross migration file: moves between the 50 states and DC. It leaves out moves to and from other countries and returns with negative AGI, so its totals differ a little from the IRS state-to-state files and from figures quoted in the press.</li>
+    <li>Income (AGI) is 2024 adjusted gross income, and income bands also come from 2024 AGI, after the move. Someone who moved for a raise counts at the new income. The IRS publishes AGI in thousands of dollars, rounded per cell.</li>
+    <li>The top band is $200K and up; nothing in this file isolates filers with $1 million or more.</li>
+    <li>Age is the primary filer's age. The IRS folds cells with fewer than 10 returns into a neighboring one.</li>
   </ul>
 
   <h2>Source</h2>
-  <p>IRS Statistics of Income, <a href="https://www.irs.gov/statistics/soi-tax-stats-migration-data-2023-2024">U.S. Population Migration Data, 2023–2024</a>: <a href="https://www.irs.gov/pub/irs-soi/2324inmigall.csv">gross migration file (CSV)</a> and <a href="https://www.irs.gov/pub/irs-soi/2324inpublicmigdoc.pdf">users guide (PDF)</a>. Public domain. These eight states' rows are taken from that file without changes.</p>
+  <p>IRS Statistics of Income, <a href="https://www.irs.gov/statistics/soi-tax-stats-migration-data-2023-2024">U.S. Population Migration Data, 2023–2024</a>: <a href="https://www.irs.gov/pub/irs-soi/2324inmigall.csv">gross migration file (CSV)</a> and <a href="https://www.irs.gov/pub/irs-soi/2324inpublicmigdoc.pdf">users guide (PDF)</a>. Public domain. Every state's rows are taken from that file without changes.</p>
 </main>
 <footer class="foot">Questions: corey.sciuto+migration@gmail.com · <a href="https://github.com/csciuto/irs-migration/blob/main/ARCHITECTURE.md">How it's built</a> · <a href="https://corey.sciu.to/projects/">More projects</a> · <span class="version" title="Version">dev</span></footer>
 </body>

@@ -1,5 +1,4 @@
-// Pure logic: IRS rows → flows, state totals, the headline finding, number formats and URL state. No DOM.
-const STATES = ['MA', 'NH', 'FL', 'NY', 'CA', 'TX', 'IL', 'NC'];
+// Pure logic: IRS rows → lookups, measures, number formats and URL state. No DOM.
 const BRACKETS = ['All incomes', 'Under $10K', '$10K–25K', '$25K–50K', '$50K–75K', '$75K–100K', '$100K–200K', '$200K+'];
 const AGES = ['All ages', 'Under 26', '26–34', '35–44', '45–54', '55–64', '65+'];
 const B_SHORT = ['All', '<$10K', '$10–25K', '$25–50K', '$50–75K', '$75–100K', '$100–200K', '$200K+'];
@@ -10,66 +9,44 @@ function toObjects(columns, rows) {
   return rows.map((r) => Object.fromEntries(columns.map((c, i) => [c, r[i]])));
 }
 
-// 2023 filers in a group: didn't move + moved to another county in the state + moved out.
-const baseOf = (r) => r.stay_returns + r.within_state_movers + r.out_returns;
-const div = (a, b) => (b ? a / b : 0);
-
-// One row per IRS row, with nets, dollars, rates and the comparisons the page shows.
-function flows(irs) {
-  const total = {};
-  irs.forEach((r) => { if (r.agi_stub === 0 && r.age === 0) total[r.state] = r; });
-  return irs.map((r) => {
-    const base = baseOf(r);
-    const t = total[r.state], tb = t ? baseOf(t) : 0;
-    const stOut = t ? div(t.out_returns, tb) : 0, stIn = t ? div(t.in_returns, tb) : 0;
-    const stNet = t ? t.in_returns - t.out_returns : 0;
-    const net = r.in_returns - r.out_returns;
-    const outRate = div(r.out_returns, base);
-    return {
-      key: `${r.state}-${r.agi_stub}-${r.age}`,
-      state: r.state, state_name: r.state_name, agi_stub: r.agi_stub, age: r.age,
-      bracket: BRACKETS[r.agi_stub], age_group: AGES[r.age],
-      in_returns: r.in_returns, out_returns: r.out_returns, net_returns: net,
-      in_people: r.in_people, out_people: r.out_people, net_people: r.in_people - r.out_people,
-      in_agi: r.in_agi_k * 1000, out_agi: r.out_agi_k * 1000, net_agi: (r.in_agi_k - r.out_agi_k) * 1000,
-      base_returns: base,
-      in_rate: div(r.in_returns, base), out_rate: outRate, net_rate: div(net, base),
-      state_out_rate: stOut, state_in_rate: stIn,
-      out_ratio: div(outRate, stOut),
-      net_share_of_state: div(net, stNet),
-      avg_out_agi: div(r.out_agi_k * 1000, r.out_returns),
-      avg_stay_agi: div(r.stay_agi_k * 1000, r.stay_returns),
-      avg_in_agi: div(r.in_agi_k * 1000, r.in_returns),
-      out_vs_stay_agi: r.out_returns && r.stay_agi_k ? (r.out_agi_k / r.out_returns) / (r.stay_agi_k / r.stay_returns) : 0,
-    };
-  });
+// Lookup by state, AGI class (0 = all) and age (0 = all), and the states sorted by name.
+function indexRows(rows) {
+  const map = new Map(rows.map((r) => [`${r.state}|${r.agi_stub}|${r.age}`, r]));
+  const names = new Map(rows.map((r) => [r.state, r.state_name]));
+  return {
+    get: (st, b, a) => map.get(`${st}|${b}|${a}`),
+    states: [...names].map(([code, name]) => ({ code, name })).sort((x, y) => x.name.localeCompare(y.name)),
+  };
 }
 
-const find = (fl, state, stub, age) => fl.find((r) => r.state === state && r.agi_stub === stub && r.age === age);
+// A state's 2023 filers are those who stayed, moved within the state, or left. 2024 = 2023 + in − out
+// (this file has no births, deaths or new filers). AGI is 2024 income, in thousands in the file.
+const MEASURES = {
+  people: { base: (r) => r.stay_people + r.within_state_people + r.out_people, in: (r) => r.in_people, out: (r) => r.out_people, unit: 'people' },
+  agi: { base: (r) => (r.stay_agi_k + r.within_state_agi_k + r.out_agi_k) * 1000, in: (r) => r.in_agi_k * 1000, out: (r) => r.out_agi_k * 1000, unit: 'income' },
+  returns: { base: (r) => r.stay_returns + r.within_state_movers + r.out_returns, in: (r) => r.in_returns, out: (r) => r.out_returns, unit: 'returns' },
+};
+const at = (m, r, year) => (year === '2024' ? m.base(r) + m.in(r) - m.out(r) : m.base(r));
+const net = (m, r) => m.in(r) - m.out(r);
+const rate = (m, r) => net(m, r) / m.base(r);
 
-// All incomes and ages, one row per state, plus the $200K+ bracket's share of the net income change
-// (null where that bracket and the state move in opposite directions).
-function stateTotals(fl) {
-  return STATES.map((s) => {
-    const t = find(fl, s, 0, 0), top = find(fl, s, 7, 0);
-    if (!t) return null;
-    const sameDir = top && t.net_agi !== 0 && Math.sign(top.net_agi) === Math.sign(t.net_agi);
-    return {
-      state: s, state_name: t.state_name,
-      in_returns: t.in_returns, out_returns: t.out_returns, net_returns: t.net_returns, net_people: t.net_people,
-      in_agi: t.in_agi, out_agi: t.out_agi, net_agi: t.net_agi,
-      out_rate: t.out_rate, in_rate: t.in_rate,
-      top_share: sameDir ? top.net_agi / t.net_agi : null,
-    };
-  }).filter(Boolean);
+// Color scale for the change view: the 90th percentile of |change| among the boxes shown, capped at 6%,
+// so a few extreme small boxes don't wash out the rest.
+function scaleMax(m, rows) {
+  const v = rows.map((r) => Math.abs(rate(m, r))).sort((a, b) => a - b);
+  if (!v.length) return 0.01;
+  const q = v[Math.min(v.length - 1, Math.floor(0.9 * (v.length - 1)))];
+  return Math.min(0.06, q || 0.01);
 }
 
 // Number formats. Minus is a real minus sign.
 const sign = (v, signed) => (v < 0 ? '−' : (signed && v > 0 ? '+' : ''));
 const commas = (n) => Math.round(n).toLocaleString('en-US');
+const trim = (s) => s.replace(/\.?0+$/, '');
 const usd = (v, signed) => {
   const a = Math.abs(v);
-  const s = a >= 1e9 ? (a / 1e9).toFixed(2).replace(/\.?0+$/, '') + 'B'
+  const s = a >= 1e12 ? trim((a / 1e12).toFixed(2)) + 'T'
+    : a >= 1e9 ? trim((a / 1e9).toFixed(2)) + 'B'
     : a >= 1e8 ? Math.round(a / 1e6) + 'M'
     : a >= 1e6 ? (a / 1e6).toFixed(1) + 'M'
     : a >= 1e3 ? Math.round(a / 1e3) + 'K' : String(Math.round(a));
@@ -82,62 +59,44 @@ const cnt = (v, signed) => {
 };
 const full = (v, signed) => sign(v, signed) + commas(Math.abs(v));
 const pct = (v, signed) => sign(v, signed) + (Math.abs(v) * 100).toFixed(2) + '%';
-const pctAxis = (v) => (Math.abs(v) * 100).toFixed(Math.abs(v) >= 0.01 ? 0 : 1) + '%';
 const pct0 = (v) => Math.round(v * 100) + '%';
-const times = (v) => v.toFixed(2) + '×';
-const FMT = { usd, cnt, full, pct, pctAxis, pct0, times };
+const FMT = { usd, cnt, full, pct, pct0 };
 
-// The headline: biggest net income gain and loss, and Massachusetts. Parts are text, or [state, field, text]
-// for a number (the page sets those in bold).
-function takeaway(totals) {
-  if (!totals.length) return [];
-  const gain = totals.reduce((a, b) => (b.net_agi > a.net_agi ? b : a));
-  const loss = totals.reduce((a, b) => (b.net_agi < a.net_agi ? b : a));
-  const ma = totals.find((r) => r.state === 'MA');
-  const parts = [
-    `Of these eight states, ${gain.state_name} had the biggest net gain in movers’ income (`, [gain.state, 'net_agi', usd(gain.net_agi, true)],
-    `) and ${loss.state_name} the biggest net loss (`, [loss.state, 'net_agi', usd(loss.net_agi, true)], '). ',
-  ];
-  if (ma) {
-    parts.push('Massachusetts came out ', ['MA', 'net_returns', full(ma.net_returns, true)], ' returns and ',
-      ['MA', 'net_agi', usd(ma.net_agi, true)], ' in income');
-    if (ma.top_share != null) {
-      parts.push(', and filers making $200K or more account for ', ['MA', 'top_share', pct0(ma.top_share)], ' of that income change.');
-    } else parts.push('.');
-  }
-  return parts;
-}
+// Page state, all of it in the URL: ?s=MA,FL&view=change&size=agi&nest=inc&zoom=7
+const DEFAULT_STATES = ['MA', 'FL'];
+const VIEWS = ['2023', '2024', 'change'];
+const SIZES = ['people', 'agi'];
+const NESTS = ['age', 'inc'];
+const outerCount = (nest) => (nest === 'age' ? 6 : 7);
 
-// Page state, all of it in the URL. Each key: [default, allowed values].
-const MEASURES = ['returns', 'people', 'agi', 'rate'];
-const STATE_SPEC = {
-  ov: ['agi', MEASURES],
-  ga: ['2', ['0', '1', '2', '3', '4', '5', '6']],
-  gi: ['7', ['0', '1', '2', '3', '4', '5', '6', '7']],
-  inc: ['agi', MEASURES],
-  incSame: ['0', ['0', '1']],
-  age: ['returns', MEASURES],
-  ageSame: ['0', ['0', '1']],
-  st: ['MA', STATES],
-  combo: ['returns', ['returns', 'people', 'agi']],
-  heat: ['returns', ['returns', 'agi', 'rate', 'out', 'ratio', 'comp', 'rich']],
-};
-
-function readState(search) {
+function readState(search, codes) {
   const q = new URLSearchParams(search);
-  const s = {};
-  for (const [k, [def, ok]] of Object.entries(STATE_SPEC)) s[k] = ok.includes(q.get(k)) ? q.get(k) : def;
+  const pick = (k, ok, def) => (ok.includes(q.get(k)) ? q.get(k) : def);
+  const list = [...new Set((q.get('s') || '').toUpperCase().split(',').filter((c) => codes.includes(c)))];
+  const s = {
+    list: list.length ? list : DEFAULT_STATES.filter((c) => codes.includes(c)),
+    view: pick('view', VIEWS, '2023'),
+    size: pick('size', SIZES, 'people'),
+    nest: pick('nest', NESTS, 'age'),
+    zoom: null,
+  };
+  const z = Number(q.get('zoom'));
+  if (Number.isInteger(z) && z >= 1 && z <= outerCount(s.nest)) s.zoom = z;
   return s;
 }
 
 // Only what differs from the defaults, so the plain address stays plain.
 function writeState(s) {
   const q = new URLSearchParams();
-  for (const [k, [def]] of Object.entries(STATE_SPEC)) if (s[k] != null && s[k] !== def) q.set(k, s[k]);
-  const str = q.toString();
+  if (s.list.join(',') !== DEFAULT_STATES.join(',')) q.set('s', s.list.join(','));
+  if (s.view !== '2023') q.set('view', s.view);
+  if (s.size !== 'people') q.set('size', s.size);
+  if (s.nest !== 'age') q.set('nest', s.nest);
+  if (s.zoom != null) q.set('zoom', String(s.zoom));
+  const str = q.toString().replace(/%2C/g, ',');
   return str ? '?' + str : '';
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { STATES, BRACKETS, AGES, B_SHORT, A_SHORT, toObjects, flows, stateTotals, takeaway, FMT, STATE_SPEC, readState, writeState };
+  module.exports = { BRACKETS, AGES, B_SHORT, A_SHORT, toObjects, indexRows, MEASURES, at, net, rate, scaleMax, FMT, DEFAULT_STATES, readState, writeState };
 }

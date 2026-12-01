@@ -6,11 +6,11 @@ Built with [Claude Code](https://claude.com/claude-code).
 
 How it's built: [ARCHITECTURE.md](ARCHITECTURE.md).
 
-Who moved in and out of Massachusetts and seven comparison states (NH, FL, NY, CA, TX, IL, NC) from 2023 to 2024,
-by income and age, from the IRS Statistics of Income
-[gross migration file](https://www.irs.gov/statistics/soi-tax-stats-migration-data-2023-2024). Moves in, moves
-out and the net, as returns, people, income (AGI) or a share of each group's filers; which age and income groups
-leave faster than their state's average filer; and every age × income cell for one state.
+Treemaps of who lives in each state, by age and income, and what moving between states changed from 2023 to
+2024, from the IRS Statistics of Income
+[gross migration file](https://www.irs.gov/statistics/soi-tax-stats-migration-data-2023-2024). Pick any states
+(all 50 and DC) to see side by side; switch between 2023, 2024 and the change; size by people or income; click a
+block to zoom every state into the same age group or income band.
 
 ## Development
 

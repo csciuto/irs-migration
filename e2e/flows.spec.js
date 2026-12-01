@@ -1,144 +1,132 @@
 const { test, expect } = require('@playwright/test');
 
-test('the headline and the state table come from the data', async ({ page }) => {
+const card = (page, i) => page.locator('#pair figure').nth(i);
+// a block's heading strip: the part of the block its cells don't cover
+const block = (page, i, o) => card(page, i).locator(`rect[data-block="${o}"]`);
+const clickBlock = (page, i, o) => block(page, i, o).click({ position: { x: 8, y: 8 } });
+
+test('opens on Massachusetts and Florida, 2023, with real totals', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('#takeaway')).toContainText('Florida had the biggest net gain in movers’ income (+$15.84B)');
-  await expect(page.locator('#takeaway')).toContainText('Massachusetts came out −18,278 returns');
-  const rows = page.locator('#state-table tbody tr');
-  await expect(rows).toHaveCount(8);
-  await expect(rows.first()).toHaveClass(/hl/);
-  await expect(rows.first().locator('td').nth(3)).toHaveText('−18,278');
+  await expect(page.locator('#pair figure')).toHaveCount(2);
+  await expect(card(page, 0).locator('h2')).toHaveText('Massachusetts');
+  await expect(card(page, 1).locator('h2')).toHaveText('Florida');
+  await expect(card(page, 0).locator('.tot')).toHaveText('2023: 5.66M people · 3.05M returns · $407.4B');
+  await expect(card(page, 0).locator('rect[data-block]')).toHaveCount(6);
+  await expect(card(page, 0).locator('rect[data-cell]')).toHaveCount(42);
 });
 
-test('every chart draws, with eight panels by income and by age', async ({ page }) => {
+test('2024 keeps every box in place; Change shows the moves', async ({ page }) => {
   await page.goto('/');
-  for (const d of ['ov', 'grp', 'combo', 'heat']) await expect(page.locator(`[data-draw="${d}"] svg`)).toHaveCount(1);
-  await expect(page.locator('[data-panels="inc"] svg')).toHaveCount(8);
-  await expect(page.locator('[data-panels="age"] svg')).toHaveCount(8);
-  await expect(page.locator('[data-draw="heat"] svg rect')).toHaveCount(42);
+  const pos = () => card(page, 0).locator('rect[data-cell]').evaluateAll((rs) => rs.map((r) => +r.getAttribute('x') + +r.getAttribute('y')));
+  const before = await pos();
+  await page.getByRole('button', { name: '2024', exact: true }).click();
+  await expect(page).toHaveURL(/view=2024/);
+  await expect(card(page, 0).locator('.tot')).toContainText('2024: 5.63M people');
+  const after = await pos();
+  after.forEach((v, i) => expect(Math.abs(v - before[i])).toBeLessThanOrEqual(4));
+  await page.getByRole('button', { name: 'Change', exact: true }).click();
+  await expect(card(page, 0).locator('.tot')).toHaveText('Moves: in 114.3K · out 145.2K · net −30.8K (−0.54%)');
+  await expect(page.locator('#key')).toContainText('Lost');
 });
 
-test('measure buttons redraw and go into the URL', async ({ page }) => {
-  await page.goto('/');
-  const ov = page.locator('.seg[data-ctl="ov"]');
-  await expect(ov.getByRole('button', { name: 'Income (AGI)' })).toHaveAttribute('aria-pressed', 'true');
-  await ov.getByRole('button', { name: 'Returns' }).click();
-  await expect(ov.getByRole('button', { name: 'Returns' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(page).toHaveURL(/\?ov=returns$/);
-  await expect(page.locator('[data-draw="ov"] svg')).toHaveAttribute('aria-label', /^Returns moving into each state/);
+test('size by income', async ({ page }) => {
+  await page.goto('/?view=change');
+  await page.getByRole('button', { name: 'Income (AGI)' }).click();
+  await expect(page).toHaveURL(/size=agi/);
+  await expect(card(page, 1).locator('.tot')).toHaveText('Moves: in $40.39B · out $24.55B · net +$15.84B (+1.64%)');
 });
 
-test('group pickers fill the group table', async ({ page }) => {
+test('add and remove states', async ({ page }) => {
   await page.goto('/');
-  await page.locator('#grp-age').selectOption('6');
-  await page.locator('#grp-inc').selectOption('0');
-  await expect(page).toHaveURL(/ga=6/);
-  await expect(page).toHaveURL(/gi=0/);
-  await expect(page.locator('#group-table tbody tr')).toHaveCount(8);
-  await expect(page.locator('#group-table tbody tr').first().locator('td').first()).toHaveText('Massachusetts');
+  await page.locator('#add').selectOption('RI');
+  await expect(page.locator('#pair figure')).toHaveCount(3);
+  await expect(card(page, 2).locator('h2')).toHaveText('Rhode Island');
+  await expect(page).toHaveURL(/s=MA,FL,RI/);
+  await expect(page.locator('#add option[value="RI"]')).toHaveCount(0);
+  await card(page, 1).getByRole('button', { name: 'Remove Florida' }).click();
+  await expect(page).toHaveURL(/s=MA,RI/);
+  await card(page, 0).getByRole('button', { name: 'Remove Massachusetts' }).click();
+  await expect(page.locator('#pair figure')).toHaveCount(1);
+  await expect(card(page, 0).locator('.x')).toBeHidden();   // the last one stays
 });
 
-test('state picker and grid measure switch the combined charts and legend', async ({ page }) => {
+test('all fifty states and DC can be added', async ({ page }) => {
   await page.goto('/');
-  await page.locator('#combo-state').selectOption('FL');
-  await expect(page.locator('[data-draw="combo"] svg')).toHaveAttribute('aria-label', /Florida/);
-  await page.locator('.seg[data-ctl="heat"]').getByRole('button', { name: "Leavers' income vs. stayers'" }).click();
-  await expect(page.locator('[data-heat-legend="rich"]')).toBeVisible();
-  await expect(page.locator('[data-heat-legend="net"]')).toBeHidden();
-  await expect(page).toHaveURL(/st=FL/);
-  await expect(page).toHaveURL(/heat=rich/);
+  await expect(page.locator('#add option:not([value=""])')).toHaveCount(49);
+  await expect(page.locator('#add option[value="DC"]')).toHaveText('District of Columbia');
+});
+
+test('clicking a block zooms every state into it; Esc zooms out', async ({ page }) => {
+  await page.goto('/');
+  await clickBlock(page, 0, 4);
+  await expect(page).toHaveURL(/zoom=4/);
+  await expect(page.locator('#zoom-name')).toHaveText('45–54');
+  for (const i of [0, 1]) {
+    await expect(card(page, i).locator('.gtot')).toContainText('45–54:');
+    await expect(card(page, i).locator('rect[data-cell]')).toHaveCount(7);
+  }
+  await expect(card(page, 0).locator('.gtot')).toContainText('(20%)');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#crumb')).toBeHidden();
+  await expect(page).not.toHaveURL(/zoom/);
+});
+
+test('blocks zoom from the keyboard', async ({ page }) => {
+  await page.goto('/');
+  await block(page, 0, 6).focus();
+  await expect(card(page, 0).locator('.tip')).toContainText('Massachusetts · 65+');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#zoom-name')).toHaveText('65+');
+  await page.locator('#unzoom').click();
+  await expect(page.locator('#crumb')).toBeHidden();
+});
+
+test('switching the blocks to incomes resets the zoom', async ({ page }) => {
+  await page.goto('/?zoom=3');
+  await page.getByRole('button', { name: 'Incomes → ages' }).click();
+  await expect(page).toHaveURL(/nest=inc/);
+  await expect(page).not.toHaveURL(/zoom/);
+  await expect(card(page, 0).locator('rect[data-block]')).toHaveCount(7);
 });
 
 test('a shared link opens with its settings', async ({ page }) => {
-  await page.goto('/?inc=rate&incSame=1&st=NY&heat=ratio&ga=1&gi=3');
-  await expect(page.locator('.seg[data-ctl="inc"] button[data-v="rate"]')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('input[data-same="incSame"]')).toBeChecked();
-  await expect(page.locator('#combo-state')).toHaveValue('NY');
-  await expect(page.locator('#grp-age')).toHaveValue('1');
-  await expect(page.locator('#grp-inc')).toHaveValue('3');
-  await expect(page.locator('[data-heat-legend="ratio"]')).toBeVisible();
+  await page.goto('/?s=CA,TX,NY&view=change&size=agi&nest=inc&zoom=7');
+  await expect(page.locator('#pair figure h2')).toHaveText(['California', 'Texas', 'New York']);
+  await expect(page.getByRole('button', { name: 'Change', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#zoom-name')).toHaveText('$200K+');
+  await expect(card(page, 0).locator('.gtot')).toContainText('$200K+: in');
 });
 
-test('pointing at a bar shows its numbers @desktop', async ({ page }) => {
+test('hovering a box shows its numbers @desktop', async ({ page }) => {
   await page.goto('/');
-  await page.locator('[data-draw="ov"] rect.hit').first().hover();
-  const tip = page.locator('[data-draw="ov"] .tip');
-  await expect(tip).toBeVisible();
-  await expect(tip).toContainText('Massachusetts');
-  await expect(tip).toContainText('Net');
+  await card(page, 0).locator('rect[data-cell="4-7"]').hover();
+  const tip = card(page, 0).locator('.tip');
+  await expect(tip).toContainText('Massachusetts · 45–54 · $200K+');
+  await expect(tip).toContainText('People');
+  await expect(tip).toContainText('Click to zoom in');
 });
 
-test('charts fit a phone screen without sideways scrolling', async ({ page }) => {
-  await page.goto('/');
-  await expect(page.locator('#takeaway b').first()).toBeVisible();
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow).toBeLessThanOrEqual(0);
-});
-
-test('measure buttons explain what they count @desktop', async ({ page }) => {
-  await page.goto('/');
-  await page.locator('.seg[data-ctl="ov"] button[data-v="rate"]').hover();
-  await expect(page.locator('#hint')).toBeVisible();
-  await expect(page.locator('#hint')).toHaveText("Returns that moved ÷ all of the state's 2023 returns.");
-  await page.locator('.seg[data-ctl="heat"] button[data-v="people"], .seg[data-ctl="age"] button[data-v="people"]').first().hover();
-  await expect(page.locator('#hint')).toContainText('dependents');
-  await page.mouse.move(0, 0);
-  await expect(page.locator('#hint')).toBeHidden();
-});
-
-test('a tap shows the hint on a phone', async ({ page, isMobile }) => {
+test('on a phone, the first tap shows numbers and the second zooms', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'phone only');
   await page.goto('/');
-  const b = page.locator('.seg[data-ctl="heat"] button[data-v="ratio"]');
-  await b.tap();
-  await expect(b).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('#hint')).toBeVisible();
-  await expect(page.locator('#hint')).toContainText('twice as likely');
+  const cell = card(page, 0).locator('rect[data-cell="3-6"]');
+  await cell.tap();
+  await expect(card(page, 0).locator('.tip')).toBeVisible();
+  await expect(card(page, 0).locator('.tip')).toContainText('Tap again to zoom in');
+  await expect(page.locator('#crumb')).toBeHidden();
+  await cell.tap();
+  await expect(page.locator('#zoom-name')).toHaveText('35–44');
 });
 
-test('table headers with a % explain the division, from the keyboard too', async ({ page }) => {
+test('buttons explain themselves @desktop', async ({ page }) => {
   await page.goto('/');
-  const h = page.locator('#group-table [data-tip]').filter({ hasText: 'Left, % of group' });
-  await h.focus();
-  await page.keyboard.press('Shift+Tab');
-  await page.keyboard.press('Tab');
-  await expect(page.locator('#hint')).toContainText("÷ that group's 2023 returns in the state");
-  await expect(h).toHaveAttribute('aria-describedby', 'hint');
+  await page.getByRole('button', { name: '2024', exact: true }).hover();
+  await expect(page.locator('#hint')).toContainText('2023 + moves in − moves out');
 });
 
-test('each control sits with the chart it changes', async ({ page }) => {
-  await page.goto('/');
-  // chart controls: inside the card that holds their chart
-  const inCard = { ov: '[data-draw="ov"]', inc: '[data-panels="inc"]', age: '[data-panels="age"]', combo: '[data-draw="combo"]', heat: '[data-draw="heat"]' };
-  for (const [ctl, chart] of Object.entries(inCard)) {
-    await expect(page.locator(`figure.card:has(.seg[data-ctl="${ctl}"]) ${chart}`), ctl).toHaveCount(1);
-  }
-  for (const [box, chart] of [['incSame', '[data-panels="inc"]'], ['ageSame', '[data-panels="age"]']]) {
-    await expect(page.locator(`figure.card:has(input[data-same="${box}"]) ${chart}`), box).toHaveCount(1);
-  }
-  // section-wide pickers: in the heading of the section whose charts they change
-  for (const [sel, sec, charts] of [['#grp-age', '#groups', ['grp']], ['#grp-inc', '#groups', ['grp']], ['#combo-state', '#combined', ['combo', 'heat']]]) {
-    await expect(page.locator(`${sec} h2 ${sel}`), sel).toHaveCount(1);
-    for (const c of charts) await expect(page.locator(`${sec} [data-draw="${c}"]`)).toHaveCount(1);
-  }
-});
-
-test('all-state views come first, then pick-a-group, then one state', async ({ page }) => {
-  await page.goto('/');
-  const ids = await page.locator('main > section').evaluateAll((els) => els.map((e) => e.id));
-  expect(ids).toEqual(['overview', 'income', 'age', 'groups', 'combined']);
-});
-
-test('heading dropdowns read as part of the question', async ({ page }) => {
-  await page.goto('/');
-  const shown = await page.locator('#h-groups').evaluate((h) => {
-    const c = h.cloneNode(true);
-    c.querySelectorAll('select').forEach((sel, i) => sel.replaceWith(h.querySelectorAll('select')[i].selectedOptions[0].text));
-    return c.textContent.replace(/\s+/g, ' ').trim();
-  });
-  expect(shown).toBe('Is 26–34 at $200K+ leaving faster than average?');
-  const short = await page.locator('#grp-age').evaluate((e) => e.offsetWidth);
-  await page.locator('#grp-age').selectOption('0');
-  const long = await page.locator('#grp-age').evaluate((e) => e.offsetWidth);
-  expect(long).toBeGreaterThan(short);   // sized to the chosen option
+test('fits a phone screen without sideways scrolling', async ({ page }) => {
+  await page.goto('/?s=MA,FL,RI');
+  await expect(card(page, 2).locator('svg')).toBeVisible();
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
 });
