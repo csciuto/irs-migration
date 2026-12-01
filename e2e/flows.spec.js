@@ -44,11 +44,12 @@ test('add and remove states', async ({ page }) => {
   await expect(card(page, 2).locator('h2')).toHaveText('Rhode Island');
   await expect(page).toHaveURL(/s=MA,FL,RI/);
   await expect(page.locator('#add option[value="RI"]')).toHaveCount(0);
-  await card(page, 1).getByRole('button', { name: 'Remove Florida' }).click();
+  await page.getByRole('button', { name: 'Remove Florida' }).click();
   await expect(page).toHaveURL(/s=MA,RI/);
-  await card(page, 0).getByRole('button', { name: 'Remove Massachusetts' }).click();
+  await page.getByRole('button', { name: 'Remove Massachusetts' }).click();
   await expect(page.locator('#pair figure')).toHaveCount(1);
-  await expect(card(page, 0).locator('.x')).toBeHidden();   // the last one stays
+  await expect(page.locator('.pill')).toHaveCount(1);
+  await expect(page.locator('.pill .x')).toBeHidden();   // the last one stays
 });
 
 test('all fifty states and DC can be added', async ({ page }) => {
@@ -132,14 +133,25 @@ test('fits a phone screen without sideways scrolling', async ({ page }) => {
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
-test("a circle shows each state's real size, on one scale", async ({ page }) => {
+test("the strip shows each state's real size side by side, on one scale", async ({ page }) => {
   await page.goto('/?s=CA,MA,RI');
-  const r = await page.locator('.sz circle').evaluateAll((cs) => cs.map((c) => +c.getAttribute('r')));
-  expect(r[0]).toBeCloseTo(23, 1);                 // California is the largest state
+  await expect(page.locator('.pill .pname')).toHaveText(['California', 'Massachusetts', 'Rhode Island']);
+  await expect(page.locator('#lbl-strip')).toHaveText("Each state's people, to scale");
+  const r = await page.locator('.pill .sz circle').evaluateAll((cs) => cs.map((c) => +c.getAttribute('r')));
+  expect(r[0]).toBeCloseTo(26, 1);                 // California is the largest state
   expect(r[0] > r[1] && r[1] > r[2]).toBe(true);
   expect((r[1] / r[0]) ** 2).toBeCloseTo(5.66 / 31.14, 2);   // area ∝ people
   await page.getByRole('button', { name: 'Income (AGI)' }).click();
   await expect(card(page, 1).locator('.big')).toHaveText('$407.4B income');
+  await expect(page.locator('.pill .pval').nth(1)).toHaveText('$407.4B');
   await clickBlock(page, 1, 6);
-  await expect(page.locator('.sz').first().locator('circle')).toHaveCount(2);   // the group, inside the state
+  await expect(page.locator('.pill').first().locator('circle')).toHaveCount(2);   // the group, inside the state
+  await expect(page.locator('.pill .pval').nth(1)).toHaveText('$407.4B · 65+ $89.42B');
+});
+
+test('clicking a state in the strip jumps to its card', async ({ page }) => {
+  await page.goto('/?s=MA,FL,RI,CA,TX');
+  await page.locator('.pill .pname', { hasText: 'Texas' }).click();
+  await expect(page).toHaveURL(/#card-TX$/);
+  await expect(page.locator('#card-TX')).toBeInViewport();
 });

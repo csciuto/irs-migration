@@ -36,7 +36,21 @@ figure { margin: 0; }
 .seg button + button { border-left: 1px solid var(--rule); }
 .seg button[aria-pressed="true"] { background: var(--chip); color: var(--fg); font-weight: 600; }
 .seg button:focus-visible, select:focus-visible, .crumb button:focus-visible, .x:focus-visible { outline: 2px solid var(--in); outline-offset: 1px; }
-.bar2 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 12px; min-height: 32px; }
+.bar2 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 12px; }
+
+/* the states strip: one pill per state, its circle to scale */
+.strip { margin: 0 0 16px; }
+.strip .ctl-label { display: block; margin: 0 0 6px; }
+.pills { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pill { display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 10px; min-height: 44px; border: 1px solid var(--rule); border-radius: 999px; background: var(--panel); }
+.pill .sz { flex: none; display: block; }
+.pill .ptxt { display: flex; flex-direction: column; line-height: 1.25; }
+.pill .pname { font-weight: 600; font-size: 14px; text-decoration: none; }
+.pill .pname:hover { text-decoration: underline; }
+.pill .pval { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.pill .x { font: inherit; font-size: 18px; line-height: 1; border: 0; background: none; color: var(--muted); cursor: pointer; padding: 0 6px; align-self: center; }
+.pill .x:hover { color: var(--fg); }
+.card { scroll-margin-top: 12px; }
 .crumb button { font: inherit; font-size: 14px; padding: 4px 10px; border: 1px solid var(--rule); border-radius: 8px; background: var(--panel); color: var(--fg); cursor: pointer; }
 .crumb b { font-size: 16px; }
 #add { font: inherit; font-size: 14px; padding: 5px 8px; border: 1px dashed var(--muted); border-radius: 8px; background: var(--panel); color: var(--fg); cursor: pointer; }
@@ -50,14 +64,11 @@ figure { margin: 0; }
 /* one card per state */
 .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; }
 .card { background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; padding: 14px; }
-.tm-head { display: grid; grid-template-columns: 48px 1fr auto; grid-template-areas: "sz nm x" "sz big big" "tot tot tot" "gtot gtot gtot"; align-items: center; gap: 0 10px; margin: 0 0 8px; }
-.tm-head .sz { grid-area: sz; overflow: visible; }
+.tm-head { display: grid; grid-template-columns: 1fr; grid-template-areas: "nm" "big" "tot" "gtot"; gap: 0; margin: 0 0 8px; }
 .tm-head .big { grid-area: big; font-size: 15px; font-variant-numeric: tabular-nums; align-self: start; }
-.tm-head h2 { grid-area: nm; margin: 0; font-size: 16px; align-self: end; }
+.tm-head h2 { grid-area: nm; margin: 0; font-size: 16px; }
 .tm-head .tot { grid-area: tot; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; margin-top: 4px; }
 .tm-head .gtot { grid-area: gtot; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.tm-head .x { grid-area: x; font: inherit; font-size: 18px; line-height: 1; border: 0; background: none; color: var(--muted); cursor: pointer; padding: 0 4px; }
-.tm-head .x:hover { color: var(--fg); }
 .tm { position: relative; height: 420px; }
 .tm svg { display: block; overflow: visible; }
 .tm svg text { fill: #fff; font-size: 11px; pointer-events: none; font-family: var(--sans); }

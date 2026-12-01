@@ -129,15 +129,9 @@
     // the gray line: whatever the bold total above it doesn't already say
     const sizes = (r) => [m !== P && `${F.cnt(at(P, r, yr))} people`, `${F.cnt(at(R, r, yr))} returns`, m !== A && F.usd(at(A, r, yr))].filter(Boolean).join(' · ');
     fig.querySelector('.tot').textContent = chg ? 'Moves: ' + moves(total) : `${yr}: ${sizes(total)}`;
-    // the state's real size: bold total, and a circle on one scale for every state (area ∝ total)
+    // the state's total, in bold
     const big = at(m, total, yr), what = m === A ? ' income' : ' people';
     fig.querySelector('.big').textContent = f(big) + what + (chg ? ' in 2023' : '');
-    const rad = (v) => 23 * Math.sqrt(v / maxTotal(m, yr));
-    const sz = d3.select(fig.querySelector('.sz'));
-    sz.selectAll('*').remove();
-    sz.attr('aria-label', `${NAME[st]}: ${f(big)}${what}, ${F.pct0(big / maxTotal(m, yr))} of the largest state`);
-    sz.append('circle').attr('cx', 24).attr('cy', 24).attr('r', rad(big)).style('fill', 'var(--chip)').style('stroke', 'var(--fg)').style('stroke-width', 1.25);
-    if (S.zoom != null) sz.append('circle').attr('cx', 24).attr('cy', 24).attr('r', rad(at(m, whole, yr))).style('fill', COLORS[S.zoom - 1]);
     const gt = fig.querySelector('.gtot');
     gt.hidden = S.zoom == null;
     if (S.zoom != null) {
@@ -218,23 +212,51 @@
       const fig = document.createElement('figure');
       fig.className = 'card';
       fig.dataset.st = st;
-      fig.innerHTML = '<div class="tm-head"><svg class="sz" width="48" height="48" role="img"></svg><h2></h2><b class="big"></b><button type="button" class="x">×</button><span class="tot"></span><span class="gtot" hidden></span></div><div class="tm"></div>';
+      fig.id = 'card-' + st;
+      fig.innerHTML = '<div class="tm-head"><h2></h2><b class="big"></b><span class="tot"></span><span class="gtot" hidden></span></div><div class="tm"></div>';
       fig.querySelector('h2').textContent = NAME[st];
-      const x = fig.querySelector('.x');
+      return fig;
+    }));
+  }
+
+  // The strip at the top: one pill per state with its circle to scale (area ∝ total, the largest state = full size),
+  // its total, and × to remove it; then "+ Add a state". Zoomed in, the group fills part of each circle.
+  function strip() {
+    const m = MEASURES[S.size], f = fmtOf(m), yr = S.view === 'change' ? '2023' : S.view, D = dims();
+    const R0 = 26, rad = (v) => R0 * Math.sqrt(v / maxTotal(m, yr));
+    $('#lbl-strip').textContent = `Each state's ${S.zoom != null ? 'total and ' + D.oName[S.zoom] + ' ' : ''}${m.unit}${S.view === 'change' ? ' in 2023' : ''}, to scale`;
+    const add = $('#add');
+    const pills = S.list.map((st) => {
+      const total = get(st, 0, 0), v = at(m, total, yr);
+      const pill = document.createElement('div');
+      pill.className = 'pill';
+      pill.dataset.st = st;
+      const r0 = Math.max(1.5, rad(v)), c = r0 + 1;   // the box fits the circle, so small states make small pills
+      const svg = d3.create('svg').attr('class', 'sz').attr('width', 2 * c).attr('height', 2 * c).attr('aria-hidden', 'true');
+      svg.append('circle').attr('cx', c).attr('cy', c).attr('r', r0).style('fill', 'var(--chip)').style('stroke', 'var(--fg)').style('stroke-width', 1.25);
+      if (S.zoom != null) svg.append('circle').attr('cx', c).attr('cy', c).attr('r', rad(at(m, D.group(st, S.zoom), yr))).style('fill', COLORS[S.zoom - 1]);
+      const name = document.createElement('a');
+      name.className = 'pname';
+      name.href = '#card-' + st;
+      name.textContent = NAME[st];
+      const val = document.createElement('span');
+      val.className = 'pval';
+      val.textContent = f(v) + (S.zoom != null ? ` · ${D.oShort[S.zoom]} ${f(at(m, D.group(st, S.zoom), yr))}` : '');
+      const txt = document.createElement('span');
+      txt.className = 'ptxt';
+      txt.append(name, val);
+      const x = document.createElement('button');
+      x.type = 'button';
+      x.className = 'x';
+      x.textContent = '×';
       x.setAttribute('aria-label', 'Remove ' + NAME[st]);
       x.hidden = S.list.length < 2;
       x.addEventListener('click', () => set({ list: S.list.filter((s) => s !== st) }));
-      return fig;
-    }));
-    const add = $('#add');
+      pill.append(svg.node(), txt, x);
+      return pill;
+    });
+    $('#pills').replaceChildren(...pills, add);
     add.replaceChildren(new Option('+ Add a state', ''), ...IDX.states.filter((s) => !S.list.includes(s.code)).map((s) => new Option(s.name, s.code)));
-  }
-
-  function circleKey() {
-    const s = document.createElement('span');
-    s.innerHTML = '<svg width="13" height="13" aria-hidden="true"><circle cx="6.5" cy="6.5" r="5.5" fill="var(--chip)" stroke="var(--fg)"/></svg>';
-    s.append(`= the state's total ${MEASURES[S.size].unit}, to scale`);
-    return s;
   }
 
   function key(maxRate) {
@@ -254,15 +276,15 @@
       };
       const n = document.createElement('span');
       n.textContent = `darkest = ±${(maxRate * 100).toFixed(1)}% or more`;
-      k.replaceChildren(ramp('--out', 'Lost'), ramp('--in', 'Gained'), n, circleKey());
+      k.replaceChildren(ramp('--out', 'Lost'), ramp('--in', 'Gained'), n);
     } else {
       const show = S.zoom != null ? [S.zoom] : D.outer;
       const items = show.map((o) => { const s = document.createElement('span'), i = document.createElement('i'); i.style.background = COLORS[o - 1]; s.append(i, D.oName[o]); return s; });
       const note = document.createElement('span');
       note.textContent = S.nest === 'age' ? 'Lighter = lower income, darker = higher' : 'Lighter = younger, darker = older';
-      k.replaceChildren(...items, note, circleKey());
+      k.replaceChildren(...items, note);
     }
-    $('#crumb').hidden = S.zoom == null;
+    $('#bar2').hidden = S.zoom == null;
     $('#zoom-name').textContent = S.zoom != null ? D.oName[S.zoom] : '';
   }
 
@@ -271,6 +293,7 @@
     const D = dims(), m = MEASURES[S.size];
     const shown = S.list.flatMap((st) => (S.zoom != null ? D.inner.map((i) => D.cell(st, S.zoom, i)) : D.outer.flatMap((o) => D.inner.map((i) => D.cell(st, o, i)))));
     const maxRate = scaleMax(m, shown);
+    strip();
     cards();
     key(maxRate);
     document.querySelectorAll('#pair figure').forEach((fig) => draw(fig.dataset.st, fig, maxRate));

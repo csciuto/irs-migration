@@ -19,6 +19,13 @@
 <main class="wrap" id="app">
   <h1>IRS migration, 2023 → 2024</h1>
 
+  <section class="strip" aria-labelledby="lbl-strip">
+    <span class="ctl-label" id="lbl-strip"></span>
+    <div class="pills" id="pills">
+      <select id="add" aria-label="Add a state"></select>
+    </div>
+  </section>
+
   <div class="controls">
     <div class="ctl"><span class="ctl-label" id="lbl-view">View</span><div class="seg" data-ctl="view" role="group" aria-labelledby="lbl-view">
       <button type="button" data-v="2023" data-tip="Returns filed in both 2023 and 2024, by where they were filed in 2023.">2023</button><button type="button" data-v="2024" data-tip="The same returns, by where they were filed in 2024 (2023 + moves in − moves out).">2024</button><button type="button" data-v="change" data-tip="Moves in − moves out. Blue = gained, orange = lost; darker = bigger for its size.">Change</button>
@@ -33,9 +40,8 @@
   <p class="dek" id="sub"></p>
   <div class="key" id="key"></div>
 
-  <div class="bar2">
-    <span class="crumb" id="crumb" hidden><button type="button" id="unzoom">← All</button> <b id="zoom-name"></b></span>
-    <select id="add" aria-label="Add a state"></select>
+  <div class="bar2" id="bar2" hidden>
+    <span class="crumb" id="crumb"><button type="button" id="unzoom">← All</button> <b id="zoom-name"></b></span>
   </div>
   <div class="pair" id="pair"></div>
 
