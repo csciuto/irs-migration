@@ -183,3 +183,23 @@ test('at most two cards per row, so labels have room @desktop', async ({ page })
   const w = await page.locator('#pair figure').first().evaluate((f) => f.offsetWidth);
   expect(w).toBeGreaterThanOrEqual(440);
 });
+
+test("the tooltip leads with the number the box's label shows @desktop", async ({ page }) => {
+  await page.goto('/?size=agi');
+  await card(page, 0).locator('rect[data-cell="4-7"]').hover();
+  const first = card(page, 0).locator('.tip .shown');
+  await expect(first).toHaveCount(1);
+  await expect(first).toContainText('Income: $58.4B');
+  await expect(first).toContainText('(14.33% of the state)');
+  await expect(card(page, 0).locator('.tip div').first()).toHaveClass('shown');
+  await page.getByRole('button', { name: 'Change', exact: true }).click();
+  await card(page, 0).locator('rect[data-cell="4-7"]').hover();
+  await expect(card(page, 0).locator('.tip .shown')).toContainText('Net:');
+});
+
+test('box labels keep their % where it fits, one decimal from 1% up', async ({ page, isMobile }) => {
+  await page.goto('/');
+  const texts = await card(page, 0).locator('.tm text:not(.grp)').allTextContents();
+  expect(texts).toContain('6.8%');                                  // 45–54 · $200K+: 6.77% of people
+  if (!isMobile) expect(texts.filter((t) => /%/.test(t)).length).toBeGreaterThanOrEqual(18);
+});

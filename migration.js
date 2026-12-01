@@ -61,7 +61,9 @@ const cnt = (v, signed) => {
 const full = (v, signed) => sign(v, signed) + commas(Math.abs(v));
 const pct = (v, signed) => sign(v, signed) + (Math.abs(v) * 100).toFixed(2) + '%';
 const pct0 = (v) => Math.round(v * 100) + '%';
-const FMT = { usd, cnt, full, pct, pct0 };
+// for box labels: one decimal from 1% up, two below it so small changes don't round to zero
+const pctBox = (v, signed) => sign(v, signed) + (Math.abs(v) * 100).toFixed(Math.abs(v) >= 0.00995 ? 1 : 2) + '%';
+const FMT = { usd, cnt, full, pct, pct0, pctBox };
 
 // Page state, all of it in the URL: ?s=MA,FL&view=change&size=agi&nest=inc&zoom=7
 const DEFAULT_STATES = ['MA', 'FL'];

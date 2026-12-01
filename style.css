@@ -85,6 +85,8 @@ figure { margin: 0; }
 .tip { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--rule); box-shadow: 0 4px 18px rgba(0,0,0,.14); border-radius: 8px; padding: 6px 9px; font-size: 13px; line-height: 1.5; white-space: nowrap; z-index: 5; font-variant-numeric: tabular-nums; }
 .tip b { font-weight: 600; display: block; margin-bottom: 2px; }
 .tip .k { color: var(--muted); }
+.tip .shown { font-weight: 600; }
+.tip .shown .k { color: var(--fg); }
 .hint { position: absolute; z-index: 10; max-width: min(300px, calc(100vw - 32px)); white-space: normal; pointer-events: none; }
 
 /* notes page */

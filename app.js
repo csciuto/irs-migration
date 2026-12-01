@@ -32,8 +32,9 @@
       show(ev, title, lines) {
         const b = document.createElement('b');
         b.textContent = title;
-        tip.replaceChildren(b, ...lines.map(([k, v]) => {
+        tip.replaceChildren(b, ...lines.map(([k, v, shown]) => {
           const div = document.createElement('div');
+          if (shown) div.className = 'shown';
           if (k) { const s = document.createElement('span'); s.className = 'k'; s.textContent = k + ': '; div.append(s); }
           div.append(document.createTextNode(v));
           return div;
@@ -149,24 +150,26 @@
     const fits = (t, w) => t.node().getComputedTextLength() <= w;
     const neutral = css('--chip'), inC = css('--in'), outC = css('--out');
     const heat = (v) => { const t = Math.min(1, Math.abs(v) / maxRate); return { fill: d3.interpolateRgb(neutral, v >= 0 ? inC : outC)(t), ink: t > 0.55 ? '#fff' : 'var(--fg)' }; };
-    const rows = (r) => (chg
-      ? [['Moved in', f(m.in(r))], ['Moved out', f(m.out(r))], ['Net', f(net(m, r), true) + '  (' + F.pct(rate(m, r), true) + ')'], ['2023', f(m.base(r))]]
-      : [['People', F.full(at(P, r, yr)) + '  (' + F.pct(at(P, r, yr) / at(P, whole, yr)) + ' of ' + wholeName + ')'],
-        ['Returns', F.full(at(R, r, yr)) + '  (' + F.pct(at(R, r, yr) / at(R, whole, yr)) + ')'],
-        ['Income', F.usd(at(A, r, yr)) + '  (' + F.pct(at(A, r, yr) / at(A, whole, yr)) + ')'],
-        ['Average income per return', F.usd(at(A, r, yr) / at(R, r, yr))]]);
+    // tooltip rows; the one the box's label shows (the Size by measure, or the net) comes first, in bold
+    const rows = (r) => {
+      if (chg) return [['Net', f(net(m, r), true) + '  (' + F.pct(rate(m, r), true) + ' of the box)', true], ['Moved in', f(m.in(r))], ['Moved out', f(m.out(r))], ['2023', f(m.base(r))]];
+      const share = (mm, fmt, name) => [name, fmt(at(mm, r, yr)) + '  (' + F.pct(at(mm, r, yr) / at(mm, whole, yr)) + ' of ' + wholeName + ')', mm === m];
+      const list = [share(P, F.full, 'People'), share(R, F.full, 'Returns'), share(A, F.usd, 'Income')];
+      list.sort((a, b) => b[2] - a[2]);
+      return list.concat([['Average income per return', F.usd(at(A, r, yr) / at(R, r, yr))]]);
+    };
     // a box's label: its name, then its number and share (or its net and % change), as many lines as fit
-    const lines = (r, name) => (chg ? [name, f(net(m, r), true), F.pct(rate(m, r), true)] : [name, f(at(m, r, yr)), F.pct(at(m, r, yr) / at(m, whole, yr))]);
-    const label = (x, y, w, h, ls, ink) => {
-      const ts = [];
-      for (let k = 0; k < ls.length && 4 + 13 * (k + 1) <= h; k++) {
-        const t = svg.append('text').attr('x', x + 4).attr('y', y + 13 * (k + 1)).text(ls[k]);
-        if (k === 2) t.attr('class', 'pct');
-        if (ink) t.style('fill', ink);
-        if (!fits(t, w - 7)) { t.remove(); break; }
-        ts.push(t);
+    const lines = (r, name) => (chg ? [name, f(net(m, r), true), F.pctBox(rate(m, r), true)] : [name, f(at(m, r, yr)), F.pctBox(at(m, r, yr) / at(m, whole, yr))]);
+    // Try the roomiest layout first and keep the first that fits the box, so the number and % survive in
+    // short or narrow boxes: three lines; the number and % sharing a line; all on one line; then dropping the %.
+    const label = (x, y, w, h, [a, b, c], ink) => {
+      const layouts = [[a, b, c], [a, `${b} · ${c}`], [`${a} ${b} · ${c}`], [a, b], [`${a} ${b}`], [a]];
+      for (const ls of layouts) {
+        if (4 + 12 * ls.length > h) continue;
+        const ts = ls.map((txt, k) => svg.append('text').attr('x', x + 4).attr('y', y + 1 + 12 * (k + 1)).text(txt).style('fill', ink || null));
+        if (ts.every((t) => fits(t, w - 7))) return;
+        ts.forEach((t) => t.remove());
       }
-      if (ts.length < 2) ts.forEach((t) => t.remove());
     };
     const leaf = (c, o, onZoom) => {
       const r = c.data.r, w = c.x1 - c.x0, h = c.y1 - c.y0;

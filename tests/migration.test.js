@@ -74,6 +74,10 @@ test('number formats', () => {
   assert.equal(full(0, true), '0');
   assert.equal(pct(0.0325), '3.25%');
   assert.equal(pct0(0.155), '16%');
+  assert.equal(m.FMT.pctBox(0.10344), '10.3%');
+  assert.equal(m.FMT.pctBox(0.0175), '1.8%');
+  assert.equal(m.FMT.pctBox(-0.0016, true), '−0.16%');
+  assert.equal(m.FMT.pctBox(0.00996), '1.0%');
 });
 
 test('URL state: defaults stay out of the address, bad values fall back', () => {
