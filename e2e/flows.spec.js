@@ -213,7 +213,7 @@ test('title and subtitle', async ({ page }) => {
 
 test('Change view: average income of who left, arrived and stayed', async ({ page }) => {
   await page.goto('/?view=change');
-  await expect(card(page, 0).locator('.avg')).toHaveText('Avg income per return: left $115K · arrived $96K · stayed $134K');
+  await expect(card(page, 0).locator('.avg')).toHaveText('Avg income: left $115K · arrived $96K · stayed $134K');
   await page.goto('/');
   await expect(card(page, 0).locator('.avg')).toBeHidden();
 });

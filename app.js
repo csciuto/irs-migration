@@ -132,7 +132,7 @@
     fig.querySelector('.tot').textContent = chg ? 'Moves: ' + moves(total) : `${yr}: ${sizes(total)}`;
     const avgEl = fig.querySelector('.avg'), av = avgIncome(S.zoom != null ? D.group(st, S.zoom) : total);
     avgEl.hidden = !chg;
-    avgEl.textContent = `Avg income per return${S.zoom != null ? ' (' + D.oShort[S.zoom] + ')' : ''}: left ${F.usd(av.left)} · arrived ${F.usd(av.arrived)} · stayed ${F.usd(av.stayed)}`;
+    avgEl.textContent = `Avg income${S.zoom != null ? ' (' + D.oShort[S.zoom] + ')' : ''}: left ${F.usd(av.left)} · arrived ${F.usd(av.arrived)} · stayed ${F.usd(av.stayed)}`;
     // the state's total, in bold
     const big = at(m, total, yr), what = m === A ? ' income' : ' people';
     fig.querySelector('.big').textContent = f(big) + what + (chg ? ' in 2023' : '');
@@ -276,11 +276,8 @@
   }
 
   function key(maxRate) {
-    const D = dims(), m = MEASURES[S.size];
-    const grp = S.zoom == null ? '' : D.oName[S.zoom] + ' ';
-    $('#sub').textContent = S.view === 'change'
-      ? `Boxes sized by each state's ${grp}2023 ${m.unit}; numbers = moves in − out, (%) = of the box`
-      : `Boxes sized by each state's ${grp}${S.view} ${m.unit}; (%) = share of the ${S.zoom == null ? 'state' : 'group'}`;
+    const D = dims();
+    const label = (txt) => { const s = document.createElement('span'); s.textContent = txt; return s; };
     const k = $('#key');
     if (S.view === 'change') {
       const ramp = (c, txt) => {
@@ -290,15 +287,11 @@
         sp.append(rr, txt);
         return sp;
       };
-      const n = document.createElement('span');
-      n.textContent = `darkest = ±${(maxRate * 100).toFixed(1)}% or more`;
-      k.replaceChildren(ramp('--out', 'Lost'), ramp('--in', 'Gained'), n);
+      k.replaceChildren(ramp('--out', 'Lost'), ramp('--in', 'Gained'), label(`darkest ±${(maxRate * 100).toFixed(1)}%`), label('% of box'));
     } else {
       const show = S.zoom != null ? [S.zoom] : D.outer;
       const items = show.map((o) => { const s = document.createElement('span'), i = document.createElement('i'); i.style.background = COLORS[o - 1]; s.append(i, D.oName[o]); return s; });
-      const note = document.createElement('span');
-      note.textContent = S.nest === 'age' ? 'Lighter = lower income, darker = higher' : 'Lighter = younger, darker = older';
-      k.replaceChildren(...items, note);
+      k.replaceChildren(...items, label(S.nest === 'age' ? 'Shade: lower → higher income' : 'Shade: younger → older'), label(S.zoom == null ? '% of state' : '% of group'));
     }
     $('#bar2').hidden = S.zoom == null;
     $('#zoom-name').textContent = S.zoom != null ? D.oName[S.zoom] : '';
