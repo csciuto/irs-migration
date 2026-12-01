@@ -173,3 +173,13 @@ test('every state name fits its pill', async ({ page }) => {
   const sizes = await page.locator('.pill').evaluateAll((ps) => ps.map((p) => `${p.offsetWidth}x${p.offsetHeight}`));
   expect(new Set(sizes).size).toBe(1);
 });
+
+test('at most two cards per row, so labels have room @desktop', async ({ page }) => {
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await page.goto('/?s=IA,OH,IN,KY,TN');
+  const tops = await page.locator('#pair figure').evaluateAll((fs) => fs.map((f) => Math.round(f.getBoundingClientRect().top)));
+  const perRow = Math.max(...Object.values(tops.reduce((a, t) => ({ ...a, [t]: (a[t] || 0) + 1 }), {})));
+  expect(perRow).toBe(2);
+  const w = await page.locator('#pair figure').first().evaluate((f) => f.offsetWidth);
+  expect(w).toBeGreaterThanOrEqual(440);
+});
