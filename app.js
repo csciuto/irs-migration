@@ -130,6 +130,9 @@
     // the gray line: whatever the bold total above it doesn't already say
     const sizes = (r) => [m !== P && `${F.cnt(at(P, r, yr))} people`, `${F.cnt(at(R, r, yr))} returns`, m !== A && F.usd(at(A, r, yr))].filter(Boolean).join(' · ');
     fig.querySelector('.tot').textContent = chg ? 'Moves: ' + moves(total) : `${yr}: ${sizes(total)}`;
+    const avgEl = fig.querySelector('.avg'), av = avgIncome(S.zoom != null ? D.group(st, S.zoom) : total);
+    avgEl.hidden = !chg;
+    avgEl.textContent = `Avg income per return${S.zoom != null ? ' (' + D.oShort[S.zoom] + ')' : ''}: left ${F.usd(av.left)} · arrived ${F.usd(av.arrived)} · stayed ${F.usd(av.stayed)}`;
     // the state's total, in bold
     const big = at(m, total, yr), what = m === A ? ' income' : ' people';
     fig.querySelector('.big').textContent = f(big) + what + (chg ? ' in 2023' : '');
@@ -152,7 +155,11 @@
     const heat = (v) => { const t = Math.min(1, Math.abs(v) / maxRate); return { fill: d3.interpolateRgb(neutral, v >= 0 ? inC : outC)(t), ink: t > 0.55 ? '#fff' : 'var(--fg)' }; };
     // tooltip rows; the one the box's label shows (the Size by measure, or the net) comes first, in bold
     const rows = (r) => {
-      if (chg) return [['Net', f(net(m, r), true) + '  (' + F.pct(rate(m, r), true) + ' of the box)', true], ['Moved in', f(m.in(r))], ['Moved out', f(m.out(r))], ['2023', f(m.base(r))]];
+      if (chg) {
+        const av = avgIncome(r), u = (v) => (v == null ? '—' : F.usd(v));
+        return [['Net', f(net(m, r), true) + '  (' + F.pct(rate(m, r), true) + ' of the box)', true], ['Moved in', f(m.in(r))], ['Moved out', f(m.out(r))], ['2023', f(m.base(r))],
+          ['Avg income: left', u(av.left) + ' · arrived ' + u(av.arrived) + ' · stayed ' + u(av.stayed)]];
+      }
       const share = (mm, fmt, name) => [name, fmt(at(mm, r, yr)) + '  (' + F.pct(at(mm, r, yr) / at(mm, whole, yr)) + ' of ' + wholeName + ')', mm === m];
       const list = [share(P, F.full, 'People'), share(R, F.full, 'Returns'), share(A, F.usd, 'Income')];
       list.sort((a, b) => b[2] - a[2]);
@@ -223,7 +230,7 @@
       fig.className = 'card';
       fig.dataset.st = st;
       fig.id = 'card-' + st;
-      fig.innerHTML = '<div class="tm-head"><h2></h2><b class="big"></b><span class="tot"></span><span class="gtot" hidden></span></div><div class="tm"></div>';
+      fig.innerHTML = '<div class="tm-head"><h2></h2><b class="big"></b><span class="tot"></span><span class="avg" hidden></span><span class="gtot" hidden></span></div><div class="tm"></div>';
       fig.querySelector('h2').textContent = NAME[st];
       return fig;
     }));
@@ -297,6 +304,38 @@
     $('#zoom-name').textContent = S.zoom != null ? D.oName[S.zoom] : '';
   }
 
+  // The numbers behind the treemaps: one table per chosen state, and the same rows as a CSV download.
+  function numbers() {
+    const wrap = $('#tables');
+    const money = new Set(['income_2023', 'income_in', 'income_out', 'income_net', 'avg_left', 'avg_arrived', 'avg_stayed']);
+    const signed = new Set(['people_net', 'income_net']);
+    const show = (k, v) => (v == null ? '—' : typeof v === 'string' ? v : (money.has(k) ? (v < 0 ? '−$' : signed.has(k) && v > 0 ? '+$' : '$') + F.full(Math.abs(v)) : F.full(v, signed.has(k))));
+    wrap.replaceChildren(...S.list.map((st) => {
+      const t = document.createElement('table');
+      const cap = document.createElement('caption');
+      cap.textContent = NAME[st];
+      const head = document.createElement('tr');
+      TABLE_COLUMNS.slice(1).forEach(([, h]) => { const th = document.createElement('th'); th.scope = 'col'; th.textContent = h; head.appendChild(th); });
+      const thead = document.createElement('thead');
+      thead.appendChild(head);
+      const tbody = document.createElement('tbody');
+      tableRows(IDX, st).forEach((r) => {
+        const tr = document.createElement('tr');
+        TABLE_COLUMNS.slice(1).forEach(([k], i) => { const c = document.createElement(i < 2 ? 'th' : 'td'); if (i < 2) c.scope = 'row'; c.textContent = show(k, r[k]); tr.appendChild(c); });
+        tbody.appendChild(tr);
+      });
+      t.append(cap, thead, tbody);
+      const box = document.createElement('div');
+      box.className = 'table-wrap';
+      box.tabIndex = 0;
+      box.setAttribute('role', 'region');
+      box.setAttribute('aria-label', NAME[st] + ' numbers');
+      box.appendChild(t);
+      return box;
+    }));
+    $('#csv').disabled = !S.list.length;
+  }
+
   function render() {
     document.querySelectorAll('.seg[data-ctl]').forEach((grp) => grp.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === S[grp.dataset.ctl]))));
     const D = dims(), m = MEASURES[S.size];
@@ -304,6 +343,7 @@
     const maxRate = scaleMax(m, shown);
     strip();
     cards();
+    if ($('#numbers').open) numbers();
     key(maxRate);
     document.querySelectorAll('#pair figure').forEach((fig) => draw(fig.dataset.st, fig, maxRate));
   }
@@ -327,6 +367,17 @@
   }));
   $('#add').addEventListener('change', (e) => { if (e.target.value) set({ list: S.list.concat(e.target.value) }); });
   $('#unzoom').addEventListener('click', () => set({ zoom: null }));
+  $('#numbers').addEventListener('toggle', () => { if ($('#numbers').open) numbers(); });
+  $('#csv').addEventListener('click', () => {
+    const blob = new Blob([toCSV(S.list.flatMap((st) => tableRows(IDX, st)))], { type: 'text/csv' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `interstate-migration-${S.list.join('-') || 'none'}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && S.zoom != null) set({ zoom: null }); });
   let lastW = window.innerWidth;
   window.addEventListener('resize', () => { if (window.innerWidth !== lastW) { lastW = window.innerWidth; render(); } });

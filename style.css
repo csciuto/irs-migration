@@ -68,7 +68,8 @@ figure { margin: 0; }
 /* at most two cards per row, each at least ~440px so labels fit; one per row on narrow screens */
 .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(440px, calc((100% - 14px) / 2))), 1fr)); gap: 14px; }
 .card { background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; padding: 14px; }
-.tm-head { display: grid; grid-template-columns: 1fr; grid-template-areas: "nm" "big" "tot" "gtot"; gap: 0; margin: 0 0 8px; }
+.tm-head { display: grid; grid-template-columns: 1fr; grid-template-areas: "nm" "big" "tot" "avg" "gtot"; gap: 0; margin: 0 0 8px; }
+.tm-head .avg { grid-area: avg; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 .tm-head .big { grid-area: big; font-size: 15px; font-variant-numeric: tabular-nums; align-self: start; }
 .tm-head h2 { grid-area: nm; margin: 0; font-size: 16px; }
 .tm-head .tot { grid-area: tot; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; margin-top: 4px; }
@@ -89,6 +90,19 @@ figure { margin: 0; }
 .tip .shown { font-weight: 600; }
 .tip .shown .k { color: var(--fg); }
 .hint { position: absolute; z-index: 10; max-width: min(300px, calc(100vw - 32px)); white-space: normal; pointer-events: none; }
+
+/* the numbers: tables per state, and a CSV */
+.numbers { margin: 18px 0 0; }
+.numbers summary { cursor: pointer; font-weight: 600; font-size: 15px; }
+.numbers-bar { margin: 8px 0; }
+#csv { font: inherit; font-size: 13px; padding: 6px 12px; border: 1px solid var(--rule); border-radius: 8px; background: var(--panel); color: var(--fg); cursor: pointer; }
+.table-wrap { overflow-x: auto; margin: 0 0 18px; }
+.table-wrap:focus-visible { outline: 2px solid var(--in); }
+.numbers table { border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.numbers caption { text-align: left; font-weight: 600; font-size: 15px; padding: 4px 0; }
+.numbers th, .numbers td { padding: 4px 8px; border-bottom: 1px solid var(--rule); text-align: right; white-space: nowrap; }
+.numbers thead th { color: var(--muted); font-weight: 600; white-space: normal; vertical-align: bottom; min-width: 70px; }
+.numbers tbody th { text-align: left; font-weight: 400; }
 
 /* notes page */
 .help { max-width: 70ch; }

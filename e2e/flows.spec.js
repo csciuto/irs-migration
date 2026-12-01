@@ -210,3 +210,33 @@ test('title and subtitle', async ({ page }) => {
   await expect(page.locator('h1')).toHaveText('Interstate Migration');
   await expect(page.locator('.sub-title')).toHaveText('IRS tax returns, 2023 → 2024');
 });
+
+test('Change view: average income of who left, arrived and stayed', async ({ page }) => {
+  await page.goto('/?view=change');
+  await expect(card(page, 0).locator('.avg')).toHaveText('Avg income per return: left $115K · arrived $96K · stayed $134K');
+  await page.goto('/');
+  await expect(card(page, 0).locator('.avg')).toBeHidden();
+});
+
+test('Change view tooltips include the averages @desktop', async ({ page }) => {
+  await page.goto('/?view=change');
+  await card(page, 0).locator('rect[data-cell="4-7"]').hover();
+  await expect(card(page, 0).locator('.tip')).toContainText('Avg income: left');
+  await expect(card(page, 0).locator('.tip')).toContainText('stayed');
+});
+
+test('the numbers: a table per state, and a CSV', async ({ page }) => {
+  await page.goto('/?s=MA,RI');
+  await page.locator('#numbers summary').click();
+  await expect(page.locator('#tables table')).toHaveCount(2);
+  await expect(page.locator('#tables table').first().locator('caption')).toHaveText('Massachusetts');
+  await expect(page.locator('#tables table').first().locator('tbody tr')).toHaveCount(56);
+  await expect(page.locator('#tables table').first().locator('tbody tr').first()).toContainText('5,660,009');
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download CSV' }).click()]);
+  expect(dl.suggestedFilename()).toBe('interstate-migration-MA-RI.csv');
+  const text = require('fs').readFileSync(await dl.path(), 'utf8');
+  expect(text.split('\n')[1]).toMatch(/^Massachusetts,All ages,All incomes,5660009,/);
+  expect(text.trim().split('\n')).toHaveLength(1 + 2 * 56);
+  await page.locator('#add').selectOption('FL');
+  await expect(page.locator('#tables table')).toHaveCount(3);   // follows the chosen states
+});

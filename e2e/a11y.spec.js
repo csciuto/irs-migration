@@ -12,3 +12,11 @@ for (const [name, path, ready] of PAGES) {
     expect(r.violations.map((v) => `${v.id}: ${v.nodes.length} × ${v.nodes[0].target}`)).toEqual([]);
   });
 }
+
+test('Numbers tables: no accessibility violations', async ({ page }) => {
+  await page.goto('/?s=MA,RI');
+  await page.locator('#numbers summary').click();
+  await expect(page.locator('#tables table')).toHaveCount(2);
+  const r = await new AxeBuilder({ page }).include('#numbers').analyze();
+  expect(r.violations.map((v) => `${v.id}: ${v.nodes.length} × ${v.nodes[0].target}`)).toEqual([]);
+});

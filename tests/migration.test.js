@@ -95,3 +95,27 @@ test('URL state: defaults stay out of the address, bad values fall back', () => 
   assert.equal(m.writeState(none), '?s=');
   assert.deepEqual(m.readState(m.writeState(none), CODES).list, []);
 });
+
+test('average income of those who left, arrived and stayed', () => {
+  const av = m.avgIncome(idx.get('MA', 0, 0));
+  assert.equal(Math.round(av.left), Math.round(11390822000 / 99229));
+  assert.equal(Math.round(av.arrived), Math.round(7739011000 / 80951));
+  const t = idx.get('MA', 0, 0);
+  assert.equal(av.stayed, ((t.stay_agi_k + t.within_state_agi_k) * 1000) / (t.stay_returns + t.within_state_movers));
+  assert.deepEqual(m.avgIncome({ ...t, out_returns: 0 }).left, null);
+});
+
+test('the numbers table: every cell and total, and its CSV', () => {
+  const rows = m.tableRows(idx, 'MA');
+  assert.equal(rows.length, 7 * 8);
+  const total = rows.find((r) => r.age === 'All ages' && r.band === 'All incomes');
+  assert.equal(total.people_net, 114350 - 145174);
+  assert.equal(total.income_net, -3651811000);
+  assert.equal(total.avg_left, 114793);
+  const lines = m.toCSV(rows).trim().split('\n');
+  assert.equal(lines.length, 57);
+  assert.equal(lines[0].split(',')[0], 'State');
+  assert.match(lines[0], /"Avg income per return, stayed \(\$\)"$/);
+  assert.equal(lines[1], 'Massachusetts,All ages,All incomes,5660009,114350,145174,-30824,3053141,80951,99229,407401661000,7739011000,11390822000,-3651811000,114793,95601,134063');
+  assert.equal(m.toCSV([{ state: 'A, "B"' }]).split('\n')[1].split(',')[0], '"A');   // quoted
+});

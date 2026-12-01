@@ -31,6 +31,47 @@ const at = (m, r, year) => (year === '2024' ? m.base(r) + m.in(r) - m.out(r) : m
 const net = (m, r) => m.in(r) - m.out(r);
 const rate = (m, r) => net(m, r) / m.base(r);
 
+// Average 2024-return income per return of those who left the state, arrived in it, and stayed (including
+// those who moved within the state). null where a group has no returns.
+function avgIncome(r) {
+  const per = (agiK, n) => (n ? (agiK * 1000) / n : null);
+  return {
+    left: per(r.out_agi_k, r.out_returns),
+    arrived: per(r.in_agi_k, r.in_returns),
+    stayed: per(r.stay_agi_k + r.within_state_agi_k, r.stay_returns + r.within_state_movers),
+  };
+}
+
+// The numbers behind one state's treemaps: every age × income cell plus the totals, as plain values.
+const TABLE_COLUMNS = [
+  ['state', 'State'], ['age', 'Age'], ['band', 'Income band'],
+  ['people_2023', 'People, 2023'], ['people_in', 'People moved in'], ['people_out', 'People moved out'], ['people_net', 'People, net'],
+  ['returns_2023', 'Returns, 2023'], ['returns_in', 'Returns moved in'], ['returns_out', 'Returns moved out'],
+  ['income_2023', 'Income, 2023 ($)'], ['income_in', 'Income moved in ($)'], ['income_out', 'Income moved out ($)'], ['income_net', 'Income, net ($)'],
+  ['avg_left', 'Avg income per return, left ($)'], ['avg_arrived', 'Avg income per return, arrived ($)'], ['avg_stayed', 'Avg income per return, stayed ($)'],
+];
+function tableRows(idx, st) {
+  const out = [];
+  for (let a = 0; a < 7; a++) {
+    for (let b = 0; b < 8; b++) {
+      const r = idx.get(st, b, a), P = MEASURES.people, R = MEASURES.returns, A = MEASURES.agi, avg = avgIncome(r);
+      const whole = (v) => (v == null ? null : Math.round(v));
+      out.push({
+        state: r.state_name, age: AGES[a], band: BRACKETS[b],
+        people_2023: P.base(r), people_in: P.in(r), people_out: P.out(r), people_net: net(P, r),
+        returns_2023: R.base(r), returns_in: R.in(r), returns_out: R.out(r),
+        income_2023: A.base(r), income_in: A.in(r), income_out: A.out(r), income_net: net(A, r),
+        avg_left: whole(avg.left), avg_arrived: whole(avg.arrived), avg_stayed: whole(avg.stayed),
+      });
+    }
+  }
+  return out;
+}
+function toCSV(rows) {
+  const cell = (v) => (v == null ? '' : /[",\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v));
+  return [TABLE_COLUMNS.map(([, h]) => cell(h)).join(','), ...rows.map((r) => TABLE_COLUMNS.map(([k]) => cell(r[k])).join(','))].join('\n') + '\n';
+}
+
 // Color scale for the change view: the 90th percentile of |change| among the boxes shown, capped at 6%,
 // so a few extreme small boxes don't wash out the rest.
 function scaleMax(m, rows) {
@@ -102,5 +143,5 @@ function writeState(s) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { BRACKETS, AGES, B_SHORT, A_SHORT, toObjects, indexRows, MEASURES, at, net, rate, scaleMax, FMT, DEFAULT_STATES, readState, writeState };
+  module.exports = { BRACKETS, AGES, B_SHORT, A_SHORT, toObjects, indexRows, MEASURES, at, net, rate, avgIncome, TABLE_COLUMNS, tableRows, toCSV, scaleMax, FMT, DEFAULT_STATES, readState, writeState };
 }

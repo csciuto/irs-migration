@@ -24,6 +24,7 @@ help.html           notes: how to read the views, what the data covers, the sour
 style.css           both pages' styles and theme tokens
 data.js             IRS_COLUMNS and IRS_ROWS (generated)
 migration.js        pure: indexRows() lookup, MEASURES (2023 base, moves in/out), at()/net()/rate(),
+                    avgIncome() (left / arrived / stayed), tableRows()/toCSV() for the numbers,
                     scaleMax() for the change colors, number formats, readState()/writeState()
 app.js              draws the treemaps, tooltips, button hints, zoom (click, Enter, tap-tap), add/remove states
 scripts/extract.py  downloads 2324inmigall.csv and writes data.js
@@ -63,6 +64,9 @@ flowchart LR
   that fit; block headings fall back from full name with value, to short name, to nothing.
 - **Zoom everywhere at once.** Clicking a block (or Enter on it, or a second tap on a phone) sets `zoom` for every
   card, so the same group is compared across states. Block rects are focusable buttons.
+- **The numbers.** A closed `<details>` under the treemaps holds one table per chosen state (56 rows: every age ×
+  income cell plus totals) for screen readers and anyone who wants the figures; Download CSV builds the same rows
+  in the browser (a `Blob` link), so there is no file to keep in sync.
 - **Touch.** A first tap shows a box's numbers; a second tap on the same box zooms.
 
 ## Testing and deploy
