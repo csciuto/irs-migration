@@ -80,5 +80,7 @@ flowchart LR
 - One year pair (2023 → 2024), and only returns filed in both years: deaths, first-time filers and people who
   stopped filing are in neither year.
 - The IRS top band is $200K+; millionaires can't be separated out.
-- The gross file leaves out international moves and negative-AGI returns.
+- A state's moves in and out include moves to and from outside the 50 states (abroad, Puerto Rico, military
+  addresses overseas): about 3% of moves out and 2% of moves in, per the IRS state-to-state files. The gross file
+  can't separate them. Negative-AGI returns are left out.
 - Narrow cells can't fit a label; their numbers are in the tooltip.
