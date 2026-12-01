@@ -68,7 +68,7 @@ figure { margin: 0; }
 /* at most two cards per row, each at least ~440px so labels fit; one per row on narrow screens */
 .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(440px, calc((100% - 14px) / 2))), 1fr)); gap: 14px; }
 .card { background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; padding: 14px; }
-.tm-head { display: grid; grid-template-columns: 1fr; grid-template-areas: "nm" "big" "tot" "avg" "gtot"; gap: 0; margin: 0 0 8px; }
+.tm-head { display: grid; grid-template-columns: 1fr; grid-template-areas: "nm" "big" "tot" "gtot" "avg"; gap: 0; margin: 0 0 8px; }
 .tm-head .avg { grid-area: avg; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 .tm-head .big { grid-area: big; font-size: 15px; font-variant-numeric: tabular-nums; align-self: start; }
 .tm-head h2 { grid-area: nm; margin: 0; font-size: 16px; }

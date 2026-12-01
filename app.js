@@ -129,10 +129,10 @@
     const moves = (r) => `in ${f(m.in(r))} · out ${f(m.out(r))} · net ${f(net(m, r), true)} (${F.pct(rate(m, r), true)})`;
     // the gray line: whatever the bold total above it doesn't already say
     const sizes = (r) => [m !== P && `${F.cnt(at(P, r, yr))} people`, `${F.cnt(at(R, r, yr))} returns`, m !== A && F.usd(at(A, r, yr))].filter(Boolean).join(' · ');
-    fig.querySelector('.tot').textContent = chg ? 'Moves: ' + moves(total) : `${yr}: ${sizes(total)}`;
+    fig.querySelector('.tot').textContent = chg ? 'Total moves: ' + moves(total) : `${yr}: ${sizes(total)}`;
     const avgEl = fig.querySelector('.avg'), av = avgIncome(S.zoom != null ? D.group(st, S.zoom) : total);
     avgEl.hidden = !chg;
-    avgEl.textContent = `Avg income${S.zoom != null ? ' (' + D.oShort[S.zoom] + ')' : ''}: left ${F.usd(av.left)} · arrived ${F.usd(av.arrived)} · stayed ${F.usd(av.stayed)}`;
+    avgEl.textContent = `${S.zoom != null ? D.oName[S.zoom] + ' avg' : 'Avg'} income: left ${F.usd(av.left)} · arrived ${F.usd(av.arrived)} · stayed ${F.usd(av.stayed)}`;
     // the state's total, in bold
     const big = at(m, total, yr), what = m === A ? ' income' : ' people';
     fig.querySelector('.big').textContent = f(big) + what + (chg ? ' in 2023' : '');
@@ -140,8 +140,8 @@
     gt.hidden = S.zoom == null;
     if (S.zoom != null) {
       const g = whole, share = (mm) => F.pct0(at(mm, g, yr) / at(mm, total, yr));
-      gt.textContent = `${D.oName[S.zoom]}: ` + (chg ? moves(g)
-        : `${F.cnt(at(P, g, yr))} people (${share(P)}) · ${F.cnt(at(R, g, yr))} returns (${share(R)}) · ${F.usd(at(A, g, yr))} (${share(A)})`);
+      gt.textContent = (chg ? `${D.oName[S.zoom]} moves: ` + moves(g) : `${D.oName[S.zoom]}: `
+        + `${F.cnt(at(P, g, yr))} people (${share(P)}) · ${F.cnt(at(R, g, yr))} returns (${share(R)}) · ${F.usd(at(A, g, yr))} (${share(A)})`);
     }
 
     const W = el.clientWidth, H = el.clientHeight;
@@ -157,8 +157,9 @@
     const rows = (r) => {
       if (chg) {
         const av = avgIncome(r), u = (v) => (v == null ? '—' : F.usd(v));
-        return [['Net', f(net(m, r), true) + '  (' + F.pct(rate(m, r), true) + ' of the box)', true], ['Moved in', f(m.in(r))], ['Moved out', f(m.out(r))], ['2023', f(m.base(r))],
-          ['Avg income: left', u(av.left) + ' · arrived ' + u(av.arrived) + ' · stayed ' + u(av.stayed)]];
+        return [['Net', f(net(m, r), true) + '  (' + F.pct(rate(m, r), true) + ' change)', true], ['Moved in', f(m.in(r))], ['Moved out', f(m.out(r))],
+          ['2023 → 2024', f(at(m, r, '2023')) + ' → ' + f(at(m, r, '2024'))],
+          ['Avg income', 'left ' + u(av.left) + ' · arrived ' + u(av.arrived) + ' · stayed ' + u(av.stayed)]];
       }
       const share = (mm, fmt, name) => [name, fmt(at(mm, r, yr)) + '  (' + F.pct(at(mm, r, yr) / at(mm, whole, yr)) + ' of ' + wholeName + ')', mm === m];
       const list = [share(P, F.full, 'People'), share(R, F.full, 'Returns'), share(A, F.usd, 'Income')];
@@ -287,7 +288,7 @@
         sp.append(rr, txt);
         return sp;
       };
-      k.replaceChildren(ramp('--out', 'Lost'), ramp('--in', 'Gained'), label(`darkest ±${(maxRate * 100).toFixed(1)}%`), label('% of box'));
+      k.replaceChildren(ramp('--out', 'Lost'), ramp('--in', 'Gained'), label(`darkest ±${(maxRate * 100).toFixed(1)}%`), label('% change'));
     } else {
       const show = S.zoom != null ? [S.zoom] : D.outer;
       const items = show.map((o) => { const s = document.createElement('span'), i = document.createElement('i'); i.style.background = COLORS[o - 1]; s.append(i, D.oName[o]); return s; });

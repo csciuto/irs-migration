@@ -26,7 +26,7 @@ test('2024 keeps every box in place; Change shows the moves', async ({ page }) =
   const after = await pos();
   after.forEach((v, i) => expect(Math.abs(v - before[i])).toBeLessThanOrEqual(4));
   await page.getByRole('button', { name: 'Change', exact: true }).click();
-  await expect(card(page, 0).locator('.tot')).toHaveText('Moves: in 114.3K · out 145.2K · net −30.8K (−0.54%)');
+  await expect(card(page, 0).locator('.tot')).toHaveText('Total moves: in 114.3K · out 145.2K · net −30.8K (−0.54%)');
   await expect(page.locator('#key')).toContainText('Lost');
 });
 
@@ -34,7 +34,7 @@ test('size by income', async ({ page }) => {
   await page.goto('/?view=change');
   await page.getByRole('button', { name: 'Income (AGI)' }).click();
   await expect(page).toHaveURL(/size=agi/);
-  await expect(card(page, 1).locator('.tot')).toHaveText('Moves: in $40.39B · out $24.55B · net +$15.84B (+1.64%)');
+  await expect(card(page, 1).locator('.tot')).toHaveText('Total moves: in $40.39B · out $24.55B · net +$15.84B (+1.64%)');
 });
 
 test('add and remove states', async ({ page }) => {
@@ -103,7 +103,7 @@ test('a shared link opens with its settings', async ({ page }) => {
   await expect(page.locator('#pair figure h2')).toHaveText(['California', 'Texas', 'New York']);
   await expect(page.getByRole('button', { name: 'Change', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#zoom-name')).toHaveText('$200K+');
-  await expect(card(page, 0).locator('.gtot')).toContainText('$200K+: in');
+  await expect(card(page, 0).locator('.gtot')).toContainText('$200K+ moves: in');
 });
 
 test('hovering a box shows its numbers @desktop', async ({ page }) => {
@@ -221,7 +221,9 @@ test('Change view: average income of who left, arrived and stayed', async ({ pag
 test('Change view tooltips include the averages @desktop', async ({ page }) => {
   await page.goto('/?view=change');
   await card(page, 0).locator('rect[data-cell="4-7"]').hover();
-  await expect(card(page, 0).locator('.tip')).toContainText('Avg income: left');
+  await expect(card(page, 0).locator('.tip')).toContainText('Avg income: left $');
+  await expect(card(page, 0).locator('.tip .shown')).toContainText('% change)');
+  await expect(page.locator('#key')).toContainText('% change');
   await expect(card(page, 0).locator('.tip')).toContainText('stayed');
 });
 
@@ -239,4 +241,14 @@ test('the numbers: a table per state, and a CSV', async ({ page }) => {
   expect(text.trim().split('\n')).toHaveLength(1 + 2 * 56);
   await page.locator('#add').selectOption('FL');
   await expect(page.locator('#tables table')).toHaveCount(3);   // follows the chosen states
+});
+
+test('zoomed in, every header line says whether it is the state total or the group', async ({ page }) => {
+  await page.goto('/?view=change&size=agi&zoom=4');
+  const head = card(page, 0);
+  await expect(head.locator('.tot')).toHaveText(/^Total moves: in \$7\.74B/);
+  await expect(head.locator('.gtot')).toHaveText(/^45–54 moves: in \$858M/);
+  await expect(head.locator('.avg')).toHaveText(/^45–54 avg income: left \$182K/);
+  const tops = await head.locator('.tot, .gtot, .avg').evaluateAll((els) => Object.fromEntries(els.map((e) => [e.className, e.getBoundingClientRect().top])));
+  expect(tops.tot < tops.gtot && tops.gtot < tops.avg).toBe(true);   // state, then group, then the group's averages
 });
