@@ -11,6 +11,9 @@
   const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
   const fmtOf = (m) => (m === A ? F.usd : F.cnt);
 
+  const biggest = {};
+  const maxTotal = (m, yr) => (biggest[m.unit + yr] ??= Math.max(...CODES.map((c) => at(m, get(c, 0, 0), yr))));
+
   // one hue per block (age group or income band); cells shade from light (young / low income) to dark
   const COLORS = ['#4e79a7', '#e0782c', '#4f9a47', '#d1474a', '#5a9e98', '#9c6b98', '#b8921d'];
   const shade = (i, n) => `brightness(${1.2 - 0.45 * (i - 1) / (n - 1)})`;
@@ -123,8 +126,18 @@
     const whole = S.zoom != null ? D.group(st, S.zoom) : total;
     const wholeName = S.zoom != null ? 'the group' : 'the state';
     const moves = (r) => `in ${f(m.in(r))} · out ${f(m.out(r))} · net ${f(net(m, r), true)} (${F.pct(rate(m, r), true)})`;
-    const sizes = (r) => `${F.cnt(at(P, r, yr))} people · ${F.cnt(at(R, r, yr))} returns · ${F.usd(at(A, r, yr))}`;
+    // the gray line: whatever the bold total above it doesn't already say
+    const sizes = (r) => [m !== P && `${F.cnt(at(P, r, yr))} people`, `${F.cnt(at(R, r, yr))} returns`, m !== A && F.usd(at(A, r, yr))].filter(Boolean).join(' · ');
     fig.querySelector('.tot').textContent = chg ? 'Moves: ' + moves(total) : `${yr}: ${sizes(total)}`;
+    // the state's real size: bold total, and a circle on one scale for every state (area ∝ total)
+    const big = at(m, total, yr), what = m === A ? ' income' : ' people';
+    fig.querySelector('.big').textContent = f(big) + what + (chg ? ' in 2023' : '');
+    const rad = (v) => 23 * Math.sqrt(v / maxTotal(m, yr));
+    const sz = d3.select(fig.querySelector('.sz'));
+    sz.selectAll('*').remove();
+    sz.attr('aria-label', `${NAME[st]}: ${f(big)}${what}, ${F.pct0(big / maxTotal(m, yr))} of the largest state`);
+    sz.append('circle').attr('cx', 24).attr('cy', 24).attr('r', rad(big)).style('fill', 'var(--chip)').style('stroke', 'var(--fg)').style('stroke-width', 1.25);
+    if (S.zoom != null) sz.append('circle').attr('cx', 24).attr('cy', 24).attr('r', rad(at(m, whole, yr))).style('fill', COLORS[S.zoom - 1]);
     const gt = fig.querySelector('.gtot');
     gt.hidden = S.zoom == null;
     if (S.zoom != null) {
@@ -205,7 +218,7 @@
       const fig = document.createElement('figure');
       fig.className = 'card';
       fig.dataset.st = st;
-      fig.innerHTML = '<div class="tm-head"><h2></h2><span class="tot"></span><button type="button" class="x">×</button><span class="gtot" hidden></span></div><div class="tm"></div>';
+      fig.innerHTML = '<div class="tm-head"><svg class="sz" width="48" height="48" role="img"></svg><h2></h2><b class="big"></b><button type="button" class="x">×</button><span class="tot"></span><span class="gtot" hidden></span></div><div class="tm"></div>';
       fig.querySelector('h2').textContent = NAME[st];
       const x = fig.querySelector('.x');
       x.setAttribute('aria-label', 'Remove ' + NAME[st]);
@@ -215,6 +228,13 @@
     }));
     const add = $('#add');
     add.replaceChildren(new Option('+ Add a state', ''), ...IDX.states.filter((s) => !S.list.includes(s.code)).map((s) => new Option(s.name, s.code)));
+  }
+
+  function circleKey() {
+    const s = document.createElement('span');
+    s.innerHTML = '<svg width="13" height="13" aria-hidden="true"><circle cx="6.5" cy="6.5" r="5.5" fill="var(--chip)" stroke="var(--fg)"/></svg>';
+    s.append(`= the state's total ${MEASURES[S.size].unit}, to scale`);
+    return s;
   }
 
   function key(maxRate) {
@@ -234,13 +254,13 @@
       };
       const n = document.createElement('span');
       n.textContent = `darkest = ±${(maxRate * 100).toFixed(1)}% or more`;
-      k.replaceChildren(ramp('--out', 'Lost'), ramp('--in', 'Gained'), n);
+      k.replaceChildren(ramp('--out', 'Lost'), ramp('--in', 'Gained'), n, circleKey());
     } else {
       const show = S.zoom != null ? [S.zoom] : D.outer;
       const items = show.map((o) => { const s = document.createElement('span'), i = document.createElement('i'); i.style.background = COLORS[o - 1]; s.append(i, D.oName[o]); return s; });
       const note = document.createElement('span');
       note.textContent = S.nest === 'age' ? 'Lighter = lower income, darker = higher' : 'Lighter = younger, darker = older';
-      k.replaceChildren(...items, note);
+      k.replaceChildren(...items, note, circleKey());
     }
     $('#crumb').hidden = S.zoom == null;
     $('#zoom-name').textContent = S.zoom != null ? D.oName[S.zoom] : '';

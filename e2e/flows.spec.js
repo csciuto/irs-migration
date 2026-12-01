@@ -10,7 +10,8 @@ test('opens on Massachusetts and Florida, 2023, with real totals', async ({ page
   await expect(page.locator('#pair figure')).toHaveCount(2);
   await expect(card(page, 0).locator('h2')).toHaveText('Massachusetts');
   await expect(card(page, 1).locator('h2')).toHaveText('Florida');
-  await expect(card(page, 0).locator('.tot')).toHaveText('2023: 5.66M people · 3.05M returns · $407.4B');
+  await expect(card(page, 0).locator('.big')).toHaveText('5.66M people');
+  await expect(card(page, 0).locator('.tot')).toHaveText('2023: 3.05M returns · $407.4B');
   await expect(card(page, 0).locator('rect[data-block]')).toHaveCount(6);
   await expect(card(page, 0).locator('rect[data-cell]')).toHaveCount(42);
 });
@@ -21,7 +22,7 @@ test('2024 keeps every box in place; Change shows the moves', async ({ page }) =
   const before = await pos();
   await page.getByRole('button', { name: '2024', exact: true }).click();
   await expect(page).toHaveURL(/view=2024/);
-  await expect(card(page, 0).locator('.tot')).toContainText('2024: 5.63M people');
+  await expect(card(page, 0).locator('.big')).toHaveText('5.63M people');
   const after = await pos();
   after.forEach((v, i) => expect(Math.abs(v - before[i])).toBeLessThanOrEqual(4));
   await page.getByRole('button', { name: 'Change', exact: true }).click();
@@ -126,7 +127,19 @@ test('buttons explain themselves @desktop', async ({ page }) => {
 
 test('fits a phone screen without sideways scrolling', async ({ page }) => {
   await page.goto('/?s=MA,FL,RI');
-  await expect(card(page, 2).locator('svg')).toBeVisible();
+  await expect(card(page, 2).locator('.tm svg')).toBeVisible();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
+});
+
+test("a circle shows each state's real size, on one scale", async ({ page }) => {
+  await page.goto('/?s=CA,MA,RI');
+  const r = await page.locator('.sz circle').evaluateAll((cs) => cs.map((c) => +c.getAttribute('r')));
+  expect(r[0]).toBeCloseTo(23, 1);                 // California is the largest state
+  expect(r[0] > r[1] && r[1] > r[2]).toBe(true);
+  expect((r[1] / r[0]) ** 2).toBeCloseTo(5.66 / 31.14, 2);   // area ∝ people
+  await page.getByRole('button', { name: 'Income (AGI)' }).click();
+  await expect(card(page, 1).locator('.big')).toHaveText('$407.4B income');
+  await clickBlock(page, 1, 6);
+  await expect(page.locator('.sz').first().locator('circle')).toHaveCount(2);   // the group, inside the state
 });

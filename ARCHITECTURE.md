@@ -46,6 +46,8 @@ flowchart LR
 
 - **One box per state, all the same size.** Each state's treemap fills the same area, so states compare by makeup,
   not population. Blocks are age groups (or income bands) and cells are the other dimension.
+- **A circle for real size.** Each card's header has a circle whose area is the state's total people or income,
+  scaled to the largest state (California) so circles compare across cards; zoomed in, an inner circle is the group.
 - **2023, 2024, change.** The IRS file counts only returns filed in both years. A cell's 2023 size is those that
   stayed, moved within the state or left (the IRS `nonmig`, `samest` and `outflow` columns); 2024 is the same
   returns by where they filed in 2024, which is 2023 + moves in − moves out. Income is the `y2_agi` columns (2024
