@@ -255,3 +255,9 @@ test('zoomed in, every header line says whether it is the state total or the gro
   const tops = await head.locator('.tot, .gtot, .avg').evaluateAll((els) => Object.fromEntries(els.map((e) => [e.className, e.getBoundingClientRect().top])));
   expect(tops.tot < tops.gtot && tops.gtot < tops.avg).toBe(true);   // state, then group, then the group's averages
 });
+
+test('pill changes are colored: blue up, orange down', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.pill').nth(0).locator('.down')).toHaveText('−0.54%');   // Massachusetts
+  await expect(page.locator('.pill').nth(1).locator('.up')).toHaveText('+0.28%');     // Florida
+});

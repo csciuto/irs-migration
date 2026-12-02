@@ -262,10 +262,12 @@
       const val = document.createElement('span');
       val.className = 'pval';
       // the size and its change from moves; zoomed in, a line for the group the same way
-      val.textContent = `${f(v)} · ${F.pct(rate(m, total), true)}`;
+      // the % is blue when it went up, orange when it went down
+      const pctSpan = (x) => { const s = document.createElement('span'); s.className = x > 0 ? 'up' : x < 0 ? 'down' : ''; s.textContent = F.pct(x, true); return s; };
+      val.append(`${f(v)} · `, pctSpan(rate(m, total)));
       const grp = document.createElement('span');
       grp.className = 'pval';
-      if (S.zoom != null) { const g = D.group(st, S.zoom); grp.textContent = `${D.oShort[S.zoom]} ${f(at(m, g, yr))} · ${F.pct(rate(m, g), true)}`; }
+      if (S.zoom != null) { const g = D.group(st, S.zoom); grp.append(`${D.oShort[S.zoom]} ${f(at(m, g, yr))} · `, pctSpan(rate(m, g))); }
       grp.hidden = S.zoom == null;
       const txt = document.createElement('span');
       txt.className = 'ptxt';
