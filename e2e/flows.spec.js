@@ -153,10 +153,10 @@ test("the strip shows each state's real size side by side, on one scale", async 
   expect((r[1] / r[0]) ** 2).toBeCloseTo(5.66 / 31.14, 2);   // area ∝ people
   await page.getByRole('button', { name: 'Income (AGI)' }).click();
   await expect(card(page, 1).locator('.big')).toHaveText('$407.4B income');
-  await expect(page.locator('.pill .pval').nth(1)).toHaveText('$407.4B');
+  await expect(page.locator('.pill').nth(1).locator('.pval').first()).toHaveText('$407.4B · −0.90%');
   await clickBlock(page, 1, 6);
   await expect(page.locator('.pill').first().locator('circle')).toHaveCount(2);   // the group, inside the state
-  await expect(page.locator('.pill .pval').nth(1)).toHaveText('$407.4B · 65+ $89.42B');
+  await expect(page.locator('.pill').nth(1).locator('.pval').nth(1)).toHaveText('65+ $89.42B · −0.80%');
 });
 
 test('clicking a state in the strip jumps to its card', async ({ page }) => {

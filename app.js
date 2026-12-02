@@ -261,10 +261,15 @@
       name.title = NAME[st];
       const val = document.createElement('span');
       val.className = 'pval';
-      val.textContent = f(v) + (S.zoom != null ? ` · ${D.oShort[S.zoom]} ${f(at(m, D.group(st, S.zoom), yr))}` : '');
+      // the size and its change from moves; zoomed in, a line for the group the same way
+      val.textContent = `${f(v)} · ${F.pct(rate(m, total), true)}`;
+      const grp = document.createElement('span');
+      grp.className = 'pval';
+      if (S.zoom != null) { const g = D.group(st, S.zoom); grp.textContent = `${D.oShort[S.zoom]} ${f(at(m, g, yr))} · ${F.pct(rate(m, g), true)}`; }
+      grp.hidden = S.zoom == null;
       const txt = document.createElement('span');
       txt.className = 'ptxt';
-      txt.append(name, val);
+      txt.append(name, val, grp);
       const x = document.createElement('button');
       x.type = 'button';
       x.className = 'x';
