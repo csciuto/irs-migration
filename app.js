@@ -311,7 +311,8 @@
         .on('click', () => { if (zoom && lastPointer === 'mouse') zoom(); });
       if (zoom) {
         hit.attr('tabindex', 0).attr('role', 'button').attr('aria-label', `${L.title}: zoom in`)
-          .on('focus', (ev) => show(ev, PS.length - 1)).on('blur', () => tip.hide())
+          // keyboard focus only: a tap also focuses the line, after the tap, and would replace the tapped year
+          .on('focus', (ev) => { if (ev.target.matches(':focus-visible')) show(ev, PS.length - 1); }).on('blur', () => tip.hide())
           .on('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); zoom(); } });
       }
     });
@@ -517,7 +518,8 @@
 
   hints();
   document.addEventListener('pointerdown', (e) => {
-    if (e.pointerType !== 'mouse' && !e.target.closest('.tm rect')) { lastTap = null; document.querySelectorAll('.tm .tip').forEach((t) => { t.hidden = true; }); }
+    // a tap outside the boxes (or Trend's lines) forgets the first tap and hides the numbers
+    if (e.pointerType !== 'mouse' && !e.target.closest('.tm rect, .tm path.hit')) { lastTap = null; document.querySelectorAll('.tm .tip').forEach((t) => { t.hidden = true; }); }
   });
   document.querySelectorAll('.seg[data-ctl]').forEach((grp) => grp.addEventListener('click', (e) => {
     const b = e.target.closest('button[data-v]');

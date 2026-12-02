@@ -360,3 +360,17 @@ test('Trend: moves under 10 returns show as hollow points and say so @desktop', 
   const row = page.locator('#tables tbody tr').filter({ hasText: 'Under 26' }).filter({ hasText: '$200K+' });
   await expect(row.locator('td').nth(5)).toHaveText('<10');                      // returns moved in
 });
+
+test('Trend on a phone: a tap shows that year, a second tap zooms', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'phone only');
+  await page.goto('/?view=trend');
+  const fig = card(page, 0);
+  const pt = fig.locator('g[data-line="1"] circle').nth(1);                         // Massachusetts, under 26, 2020–21
+  await pt.scrollIntoViewIfNeeded();
+  const bb = await pt.boundingBox(), x = bb.x + bb.width / 2, y = bb.y + bb.height / 2;
+  await page.touchscreen.tap(x, y);
+  await expect(fig.locator('.tip b')).toHaveText('Massachusetts · Under 26 · 2020–2021');   // not replaced by the last year
+  await expect(fig.locator('.tip')).toContainText('Tap again to zoom in');
+  await page.touchscreen.tap(x, y);
+  await expect(page).toHaveURL(/zoom=1/);
+});
