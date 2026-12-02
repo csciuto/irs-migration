@@ -158,3 +158,13 @@ test('Trend: each group\'s change in each year, and the every-year CSV headers',
   assert.ok(cols.every((h) => !/20\d\d/.test(h)));
   assert.match(m.toCSV(m.tableRows(idx, 'MA', [2019, 2020]).slice(0, 1), null).split('\n')[1], /^Massachusetts,2019–2020,All ages,All incomes,5592644,/);
 });
+
+test('a 0 means under 10 returns: flagged, and an empty group has no rate', () => {
+  const nh = idx.get('NH', 7, 1);                          // $200K+, under 26: 0 in, 19 out in 2022–23 (2223inmigall.csv)
+  assert.deepEqual(m.hidden(nh, [2022, 2023]), { in: true, out: false, base: false });
+  assert.deepEqual(m.hidden(nh, [2021, 2022]), { in: false, out: false, base: false });
+  const empty = { ...nh, base_returns_2023: 0, base_people_2023: 0 };
+  assert.ok(Number.isNaN(m.rate(P, empty)));
+  assert.equal(m.FMT.pct(NaN), '—');
+  assert.ok(m.scaleMax(P, [empty, idx.get('MA', 7, 4)]) > 0);
+});

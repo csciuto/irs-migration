@@ -49,7 +49,13 @@ const at = (m, r, year) => (Number(year) === 2024 ? after(m, r, [2023, 2024]) : 
 const movedIn = (m, r, p = [2023, 2024]) => m.in(r, p[0]);
 const movedOut = (m, r, p = [2023, 2024]) => m.out(r, p[0]);
 const net = (m, r, p = [2023, 2024]) => movedIn(m, r, p) - movedOut(m, r, p);
-const rate = (m, r, p = [2023, 2024]) => net(m, r, p) / m.base(r, p[0]);
+const rate = (m, r, p = [2023, 2024]) => (m.base(r, p[0]) ? net(m, r, p) / m.base(r, p[0]) : NaN);
+// The IRS shows 0 for any count under 10 returns and adds those returns to another income band in the same age
+// group and state. So a 0 here means "fewer than 10", and a net built on one is approximate.
+const hidden = (r, p = [2023, 2024]) => {
+  const R = MEASURES.returns, y = p[0];
+  return { in: R.in(r, y) === 0, out: R.out(r, y) === 0, base: R.base(r, y) === 0 };
+};
 // the same returns at the end of the period: start + in − out (not the next file's start, which is other returns)
 const after = (m, r, p = [2023, 2024]) => m.base(r, p[0]) + net(m, r, p);
 // a group's change in each year, as a share of that year's group
@@ -110,7 +116,7 @@ function toCSV(rows, p = [2023, 2024]) {
 // Color scale for the change view: the 90th percentile of |change| among the boxes shown, capped at 6%,
 // so a few extreme small boxes don't wash out the rest.
 function scaleMax(m, rows, p = [2023, 2024]) {
-  const v = rows.map((r) => Math.abs(rate(m, r, p))).sort((a, b) => a - b);
+  const v = rows.map((r) => Math.abs(rate(m, r, p))).filter(Number.isFinite).sort((a, b) => a - b);
   if (!v.length) return 0.01;
   const q = v[Math.min(v.length - 1, Math.floor(0.9 * (v.length - 1)))];
   return Math.min(0.06, q || 0.01);
@@ -135,10 +141,10 @@ const cnt = (v, signed) => {
   return sign(v, signed) + s;
 };
 const full = (v, signed) => sign(v, signed) + commas(Math.abs(v));
-const pct = (v, signed) => sign(v, signed) + (Math.abs(v) * 100).toFixed(2) + '%';
+const pct = (v, signed) => (!Number.isFinite(v) ? '—' : sign(v, signed) + (Math.abs(v) * 100).toFixed(2) + '%');
 const pct0 = (v) => Math.round(v * 100) + '%';
 // for box labels: one decimal from 1% up, two below it so small changes don't round to zero
-const pctBox = (v, signed) => sign(v, signed) + (Math.abs(v) * 100).toFixed(Math.abs(v) >= 0.00995 ? 1 : 2) + '%';
+const pctBox = (v, signed) => (!Number.isFinite(v) ? '—' : sign(v, signed) + (Math.abs(v) * 100).toFixed(Math.abs(v) >= 0.00995 ? 1 : 2) + '%');
 const FMT = { usd, cnt, full, pct, pct0, pctBox };
 
 // Page state, all of it in the URL: ?s=MA,FL&view=2020-2021&size=agi&nest=inc&zoom=7
@@ -178,5 +184,5 @@ function writeState(s) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { BRACKETS, AGES, B_SHORT, A_SHORT, toObjects, indexRows, MEASURES, YEARS, PERIODS, isChange, TREND, series, periodOf, yearOf, at, after, movedIn, movedOut, net, rate, avgIncome, tableColumns, tableRows, toCSV, scaleMax, FMT, DEFAULT_STATES, readState, writeState };
+  module.exports = { BRACKETS, AGES, B_SHORT, A_SHORT, toObjects, indexRows, MEASURES, YEARS, PERIODS, isChange, TREND, series, hidden, periodOf, yearOf, at, after, movedIn, movedOut, net, rate, avgIncome, tableColumns, tableRows, toCSV, scaleMax, FMT, DEFAULT_STATES, readState, writeState };
 }

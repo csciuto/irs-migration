@@ -107,11 +107,16 @@
   const zoomHint = () => (matchMedia('(hover: none)').matches ? 'Tap again to zoom in' : 'Click to zoom in');
 
   // Tooltip rows for one year's moves; the net (what the label or point shows) first, in bold.
+  // A count under 10 returns is published as 0 (and added to another income band), so it reads "under 10 returns".
   function moveRows(m, f, r, p) {
-    const av = avgIncome(r, p), u = (v) => (v == null ? '—' : F.usd(v));
-    return [['Net', f(net(m, r, p), true) + '  (' + F.pct(rate(m, r, p), true) + ' change)', true], ['Moved in', f(movedIn(m, r, p))], ['Moved out', f(movedOut(m, r, p))],
-      [`${p[0]} → ${p[1]}`, f(m.base(r, p[0])) + ' → ' + f(after(m, r, p))],
+    const av = avgIncome(r, p), u = (v) => (v == null ? '—' : F.usd(v)), h = hidden(r, p);
+    const few = 'under 10 returns';
+    const rows = [['Net', (h.in || h.out ? '≈ ' : '') + f(net(m, r, p), true) + '  (' + F.pct(rate(m, r, p), true) + ' change)', true],
+      ['Moved in', h.in ? few : f(movedIn(m, r, p))], ['Moved out', h.out ? few : f(movedOut(m, r, p))],
+      [`${p[0]} → ${p[1]}`, h.base ? few : f(m.base(r, p[0])) + ' → ' + f(after(m, r, p))],
       ['Avg income', 'left ' + u(av.left) + ' · arrived ' + u(av.arrived) + ' · stayed ' + u(av.stayed)]];
+    if (h.in || h.out || h.base) rows.push(['', 'IRS: under 10 counted in another band']);
+    return rows;
   }
 
   // Layout keeps the 2023 arrangement for the other years (resquarify), so switching years leaves every box in place.
@@ -268,12 +273,12 @@
     // narrow cards: ’19–20 so the five years fit
     const xlab = x.step() < 62 ? (p) => `’${String(p[0]).slice(2)}–${String(p[1]).slice(2)}` : plab;
     svg.append('g').selectAll('text').data(PS).join('text').attr('class', 'ax').attr('x', (p) => x(plab(p))).attr('y', H - 8).attr('text-anchor', 'middle').text(xlab);
-    const tip = tipper(el), line = d3.line().x((d, k) => x(plab(PS[k]))).y((d) => y(d));
+    const tip = tipper(el), line = d3.line().defined(Number.isFinite).x((d, k) => x(plab(PS[k]))).y((d) => y(d));
     const xs = PS.map((p) => x(plab(p)));
     const nearest = (ev) => { const [px] = d3.pointer(ev, svg.node()); return d3.leastIndex(xs, (a, b) => Math.abs(a - px) - Math.abs(b - px)); };
     const lines = trendLines(st);
     // a name at each line's end, nudged apart so none overlap
-    const ends = lines.map((L, k) => ({ k, y: y(series(m, L.r).at(-1)) })).sort((a, b) => a.y - b.y);
+    const ends = lines.map((L, k) => ({ k, y: y(series(m, L.r).findLast(Number.isFinite) ?? 0) })).sort((a, b) => a.y - b.y);
     for (let pass = 0; pass < 20; pass++) for (let j = 1; j < ends.length; j++) {
       const gap = ends[j].y - ends[j - 1].y;
       if (gap < 12) { ends[j - 1].y -= (12 - gap) / 2; ends[j].y += (12 - gap) / 2; }
@@ -281,14 +286,18 @@
     ends.forEach((e) => {
       const L = lines[e.k];
       svg.append('text').attr('class', 'lab' + (L.bold ? ' bold' : '')).attr('x', xs.at(-1) + 9).attr('y', e.y + 4).text(L.short);
-      svg.append('line').attr('x1', xs.at(-1) + 3).attr('x2', xs.at(-1) + 7).attr('y1', y(series(m, L.r).at(-1))).attr('y2', e.y)
+      svg.append('line').attr('x1', xs.at(-1) + 3).attr('x2', xs.at(-1) + 7).attr('y1', y(series(m, L.r).findLast(Number.isFinite) ?? 0)).attr('y2', e.y)
         .style('stroke', L.color).style('stroke-width', 1.5);
     });
     lines.forEach((L) => {
       const v = series(m, L.r);
       const g = svg.append('g').attr('data-line', L.key);
       g.append('path').attr('d', line(v)).style('fill', 'none').style('stroke', L.color).style('stroke-width', L.bold ? 3 : 2);
-      g.selectAll('circle').data(v).join('circle').attr('cx', (d, k) => xs[k]).attr('cy', y).attr('r', L.bold ? 4 : 3).style('fill', L.color);
+      // hollow where moves in or out were under 10 returns (published as 0): that year's value is approximate
+      const pts = v.map((d, k) => ({ d, k, few: Object.values(hidden(L.r, PS[k])).some(Boolean) })).filter((q) => Number.isFinite(q.d));
+      g.selectAll('circle').data(pts).join('circle').attr('cx', (q) => xs[q.k]).attr('cy', (q) => y(q.d)).attr('r', (q) => (q.few ? 3.5 : L.bold ? 4 : 3))
+        .attr('class', (q) => (q.few ? 'few' : null))
+        .style('fill', (q) => (q.few ? 'var(--panel)' : L.color)).style('stroke', L.color).style('stroke-width', (q) => (q.few ? 1.5 : 0));
       const zoom = L.o != null ? () => { tip.hide(); set({ zoom: L.o }); } : null;
       const show = (ev, k) => {
         const rows = moveRows(m, f, L.r, PS[k]);
@@ -398,7 +407,10 @@
         const tot = document.createElement('span'), i = document.createElement('i');
         i.style.background = 'var(--fg)';
         tot.append(i, S.zoom == null ? 'Total (bold)' : `All ${D.oName[S.zoom]} (bold)`);
-        k.replaceChildren(...(S.zoom == null ? items : []), tot, label(S.zoom == null ? '' : (S.nest === 'age' ? 'Shade: lower → higher income' : 'Shade: younger → older')), label('Net moves each year, % of the group'));
+        const few = document.createElement('span');
+        few.innerHTML = '<svg width="11" height="11" aria-hidden="true"><circle cx="5.5" cy="5.5" r="4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>';
+        few.append('Under 10 moved in or out');
+        k.replaceChildren(...(S.zoom == null ? items : []), tot, few, label(S.zoom == null ? '' : (S.nest === 'age' ? 'Shade: lower → higher income' : 'Shade: younger → older')), label('Net moves each year, % of the group'));
         [...k.children].forEach((c) => { if (!c.textContent) c.remove(); });
       } else {
         k.replaceChildren(...items, label(S.nest === 'age' ? 'Shade: lower → higher income' : 'Shade: younger → older'), label(S.zoom == null ? '% of state' : '% of group'));
@@ -426,7 +438,14 @@
       const tbody = document.createElement('tbody');
       tableRows(IDX, st, p).forEach((r) => {
         const tr = document.createElement('tr');
-        COLS.slice(1).forEach(([k], i) => { const c = document.createElement(i < 2 ? 'th' : 'td'); if (i < 2) c.scope = 'row'; c.textContent = show(k, r[k]); tr.appendChild(c); });
+        // moves the IRS published as 0 (under 10 returns): "<10" for the count, "—" for people and income
+        const few = (k) => (/_in$/.test(k) && r.returns_in === 0) || (/_out$/.test(k) && r.returns_out === 0);
+        COLS.slice(1).forEach(([k], i) => {
+          const c = document.createElement(i < 2 ? 'th' : 'td');
+          if (i < 2) c.scope = 'row';
+          c.textContent = few(k) ? (k === 'returns_in' || k === 'returns_out' ? '<10' : '—') : (/_net$/.test(k) && (r.returns_in === 0 || r.returns_out === 0) ? '≈ ' : '') + show(k, r[k]);
+          tr.appendChild(c);
+        });
         tbody.appendChild(tr);
       });
       t.append(cap, thead, tbody);
@@ -459,7 +478,11 @@
         th.scope = 'row';
         th.textContent = L.title;
         tr.appendChild(th);
-        PS.forEach((p) => { const td = document.createElement('td'); td.textContent = `${f(net(m, L.r, p), true)} (${F.pct(rate(m, L.r, p), true)})`; tr.appendChild(td); });
+        PS.forEach((p) => {
+          const td = document.createElement('td'), h = hidden(L.r, p);
+          td.textContent = `${h.in || h.out ? '≈ ' : ''}${f(net(m, L.r, p), true)} (${F.pct(rate(m, L.r, p), true)})`;
+          tr.appendChild(td);
+        });
         tbody.appendChild(tr);
       });
       t.append(cap, thead, tbody);

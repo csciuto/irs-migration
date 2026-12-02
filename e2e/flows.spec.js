@@ -345,3 +345,18 @@ test('Trend zoomed in: every line its own shade, each named at its end', async (
   const colors = await fig.locator('g[data-line] path:not(.hit)').evaluateAll((ps) => ps.map((p) => getComputedStyle(p).stroke));
   expect(new Set(colors).size).toBe(colors.length);
 });
+
+test('Trend: moves under 10 returns show as hollow points and say so @desktop', async ({ page }) => {
+  await page.goto('/?s=NH&view=trend&nest=inc&zoom=7');
+  const fig = card(page, 0);
+  const pt = fig.locator('g[data-line="7-1"] circle.few').first();
+  await expect(pt).toBeVisible();
+  await pt.hover({ force: true });
+  await expect(fig.locator('.tip')).toContainText('under 10 returns');
+  await expect(fig.locator('.tip')).toContainText('IRS: under 10 counted in another band');
+  await expect(page.locator('#key')).toContainText('Under 10 moved in or out');
+  await page.goto('/?s=NH&view=2022-2023&nest=inc&zoom=7');
+  await page.locator('#numbers summary').click();
+  const row = page.locator('#tables tbody tr').filter({ hasText: 'Under 26' }).filter({ hasText: '$200K+' });
+  await expect(row.locator('td').nth(5)).toHaveText('<10');                      // returns moved in
+});

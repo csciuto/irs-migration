@@ -65,6 +65,10 @@ flowchart LR
   y-scale for every card (the largest |rate| on screen). A wide invisible stroke per line takes hover (nearest
   year), tap and click; block lines are focusable buttons that zoom. Its Numbers table is lines × years, and its
   CSV is every cell for every year with a Years column (`tableColumns(null)`).
+- **Under 10 returns.** The gross file publishes any count under 10 as 0 (those returns go into another AGI class
+  in the same age group and state). `hidden()` flags a 0 moved-in, moved-out or base; tooltips say "under 10
+  returns", tables show "<10" and mark the net ≈, Trend draws a hollow point, and a 0 base gives no rate (NaN, shown
+  "—", skipped by the scales and lines). The CSV keeps the published 0s.
 - **Pills in a year view** show the change starting that year (2024: 2023–24), and name it (’19–20); the Numbers
   tables and CSV follow the same file.
 - **Boxes stay put between years.** The layout is computed for 2023 and then re-run with the shown year's values through
