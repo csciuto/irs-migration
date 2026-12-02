@@ -303,8 +303,8 @@ test('Trend: a line per block and the total, each point one year', async ({ page
   await expect(page).toHaveURL(/view=trend/);
   await expect(card(page, 0).locator('g[data-line]')).toHaveCount(7);            // six age groups and the total
   await expect(card(page, 0).locator('g[data-line="total"] circle')).toHaveCount(5);
-  await expect(card(page, 0).locator('.big')).toHaveText('2023–24: −30.8K people (−0.54%)');
-  await expect(card(page, 0).locator('.tot')).toHaveText('2019–20: −36.8K (−0.66%)');
+  await expect(card(page, 0).locator('.big')).toBeHidden();                       // just the name: the lines carry the numbers
+  await expect(card(page, 0).locator('.tot')).toBeHidden();
   await expect(page.locator('#key')).toContainText('Net moves each year, % of the group');
   await page.locator('#numbers summary').click();
   const fl = page.locator('#tables table').nth(1);

@@ -132,6 +132,7 @@
   function draw(st, fig, maxRate) {
     if (S.view === TREND) { drawTrend(st, fig, maxRate); return; }
     const el = fig.querySelector('.tm');
+    fig.querySelector('.big').hidden = fig.querySelector('.tot').hidden = false;
     const m = MEASURES[S.size], f = fmtOf(m), D = dims(), chg = isChange(S.view), yr = yearOf(S.view), p = periodOf(S.view);
     const total = get(st, 0, 0);
     const whole = S.zoom != null ? D.group(st, S.zoom) : total;
@@ -250,14 +251,9 @@
 
   function drawTrend(st, fig, yMax) {
     const el = fig.querySelector('.tm'), m = MEASURES[S.size], f = fmtOf(m), D = dims();
-    const total = get(st, 0, 0), first = PS[0], last = PS[PS.length - 1];
-    const change = (r, p) => `${f(net(m, r, p), true)} (${F.pct(rate(m, r, p), true)})`;
-    fig.querySelector('.big').textContent = `${plab(last)}: ${f(net(m, total, last), true)}${m === A ? ' income' : ' people'} (${F.pct(rate(m, total, last), true)})`;
-    fig.querySelector('.tot').textContent = `${plab(first)}: ${change(total, first)}`;
-    fig.querySelector('.avg').hidden = true;
-    const gt = fig.querySelector('.gtot');
-    gt.hidden = S.zoom == null;
-    if (S.zoom != null) { const g = D.group(st, S.zoom); gt.textContent = `${D.oName[S.zoom]}: ${plab(first)} ${change(g, first)} · ${plab(last)} ${change(g, last)}`; }
+    const first = PS[0], last = PS[PS.length - 1];
+    // just the state's name: the bold line, its label and the tooltips carry the numbers
+    fig.querySelectorAll('.big, .tot, .avg, .gtot').forEach((e) => { e.hidden = true; });
 
     const W = el.clientWidth, H = el.clientHeight, M = { t: 10, r: 74, b: 26, l: 48 };
     el.replaceChildren();
