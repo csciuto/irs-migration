@@ -20,9 +20,9 @@ tests pass.
   and DC; don't edit it by hand. `migration.js` is pure and unit-tested (lookups, measures, formats, URL state);
   `app.js` draws the treemaps with d3 (pinned on cdnjs) and keeps every control in the URL.
 - Each IRS file counts only returns filed in both of its years (matched by taxpayer ID). 2019, 2021 and 2023 come
-  from the file starting that year; 2024 = 2023 + moves in − out from the 2023–24 file. A change over several
-  years adds up each year's moves, as a share of the first year; later sizes come from other files, so they
-  aren't start + net (except 2023→2024). Years are filing years: income is from each file's second-year returns
+  from the file starting that year (2019–2023); 2024 = 2023 + moves in − out from the 2023–24 file. Each change
+  is exactly one file. Don't add files up: each is a different set of returns sorted by that year's age and
+  fixed-dollar income bands, so a file's end isn't the next file's start. Years are filing years: income is from each file's second-year returns
   (2023 and 2024 are both the 2023 tax year), in nominal dollars. Keep labels consistent with that (button hints,
   footnote, notes page).
 - `tests/migration.test.js` pins Massachusetts' totals and checks every state's bands and ages add up. If the data

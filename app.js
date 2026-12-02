@@ -161,8 +161,7 @@
       if (chg) {
         const av = avgIncome(r, p), u = (v) => (v == null ? '—' : F.usd(v));
         return [['Net', f(net(m, r, p), true) + '  (' + F.pct(rate(m, r, p), true) + ' change)', true], ['Moved in', f(movedIn(m, r, p))], ['Moved out', f(movedOut(m, r, p))],
-          // the % is of the starting size; a later year's size isn't start + net except one year apart (other files, other returns)
-          p[1] - p[0] === 1 ? [`${p[0]} → ${p[1]}`, f(at(m, r, p[0])) + ' → ' + f(at(m, r, p[1]))] : [String(p[0]), f(at(m, r, p[0]))],
+          [`${p[0]} → ${p[1]}`, f(m.base(r, p[0])) + ' → ' + f(after(m, r, p))],
           ['Avg income', 'left ' + u(av.left) + ' · arrived ' + u(av.arrived) + ' · stayed ' + u(av.stayed)]];
       }
       const share = (mm, fmt, name) => [name, fmt(at(mm, r, yr)) + '  (' + F.pct(at(mm, r, yr) / at(mm, whole, yr)) + ' of ' + wholeName + ')', mm === m];

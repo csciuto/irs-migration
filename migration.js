@@ -23,6 +23,8 @@ function indexRows(rows) {
 // named by its first year Y: the size in Y (stayed + moved within the state + moved out), moves in and moves out.
 // AGI is from the second-year returns (tax year Y), in thousands in the file.
 // A year's size comes from the file that starts that year; 2024 is the 2023 file's second year (2023 + in − out).
+// Changes are one file each: the same returns, sorted the same way, so end = start + in − out exactly. Files
+// aren't added up: each counts a different set of returns, sorted by that year's age and income.
 const col = (r, k, y) => r[`${k}_${y}`];
 const measure = (key, mult, unit) => ({
   base: (r, y = 2023) => col(r, 'base_' + key, y) * mult,
@@ -32,31 +34,32 @@ const measure = (key, mult, unit) => ({
 });
 const MEASURES = { people: measure('people', 1, 'people'), agi: measure('agi_k', 1000, 'income'), returns: measure('returns', 1, 'returns') };
 
-// What can be shown: four years, and the change from moves over four periods.
-const YEARS = ['2019', '2021', '2023', '2024'];
-const PERIODS = { '2019-2021': [2019, 2021], '2021-2023': [2021, 2023], '2023-2024': [2023, 2024], '2019-2024': [2019, 2024] };
+// What can be shown: six years, and the change from moves in each of the five files.
+const YEARS = ['2019', '2020', '2021', '2022', '2023', '2024'];
+const PERIODS = Object.fromEntries([2019, 2020, 2021, 2022, 2023].map((y) => [`${y}-${y + 1}`, [y, y + 1]]));
 const isChange = (view) => view in PERIODS;
-// the period a view's change refers to: its own, or for a year, the period that starts (2024: ends) there
-const periodOf = (view) => PERIODS[view] || { 2019: [2019, 2021], 2021: [2021, 2023], 2023: [2023, 2024], 2024: [2023, 2024] }[view];
+// the period a view's change refers to: its own, or for a year, the one that starts (2024: ends) there
+const periodOf = (view) => PERIODS[view] || (view === '2024' ? [2023, 2024] : [Number(view), Number(view) + 1]);
 const yearOf = (view) => String(isChange(view) ? PERIODS[view][0] : view);
 
-const at = (m, r, year) => (Number(year) === 2024 ? m.base(r, 2023) + m.in(r, 2023) - m.out(r, 2023) : m.base(r, Number(year)));
-// moves over a period add up each year's file: 2019→2021 is the 2019–20 and 2020–21 files
-const files = ([y0, y1]) => Array.from({ length: y1 - y0 }, (_, i) => y0 + i);
-const movedIn = (m, r, p = [2023, 2024]) => files(p).reduce((t, y) => t + m.in(r, y), 0);
-const movedOut = (m, r, p = [2023, 2024]) => files(p).reduce((t, y) => t + m.out(r, y), 0);
+const at = (m, r, year) => (Number(year) === 2024 ? after(m, r, [2023, 2024]) : m.base(r, Number(year)));
+// a period's file: [2019, 2020] is the 2019–20 file
+const movedIn = (m, r, p = [2023, 2024]) => m.in(r, p[0]);
+const movedOut = (m, r, p = [2023, 2024]) => m.out(r, p[0]);
 const net = (m, r, p = [2023, 2024]) => movedIn(m, r, p) - movedOut(m, r, p);
-const rate = (m, r, p = [2023, 2024]) => net(m, r, p) / at(m, r, p[0]);
+const rate = (m, r, p = [2023, 2024]) => net(m, r, p) / m.base(r, p[0]);
+// the same returns at the end of the period: start + in − out (not the next file's start, which is other returns)
+const after = (m, r, p = [2023, 2024]) => m.base(r, p[0]) + net(m, r, p);
 
 // Average income per return of those who left the state, arrived in it, and stayed (including those who moved
-// within the state), over a period's files. null where a group has no returns.
+// within the state), in a period's file. null where a group has no returns.
 function avgIncome(r, p = [2023, 2024]) {
-  const A = MEASURES.agi, R = MEASURES.returns, sum = (fn) => files(p).reduce((t, y) => t + fn(y), 0);
+  const A = MEASURES.agi, R = MEASURES.returns, y = p[0];
   const per = (agi, n) => (n ? agi / n : null);
   return {
-    left: per(sum((y) => A.out(r, y)), sum((y) => R.out(r, y))),
-    arrived: per(sum((y) => A.in(r, y)), sum((y) => R.in(r, y))),
-    stayed: per(sum((y) => A.base(r, y) - A.out(r, y)), sum((y) => R.base(r, y) - R.out(r, y))),
+    left: per(A.out(r, y), R.out(r, y)),
+    arrived: per(A.in(r, y), R.in(r, y)),
+    stayed: per(A.base(r, y) - A.out(r, y), R.base(r, y) - R.out(r, y)),
   };
 }
 
@@ -79,9 +82,9 @@ function tableRows(idx, st, p = [2023, 2024]) {
       const whole = (v) => (v == null ? null : Math.round(v));
       out.push({
         state: r.state_name, age: AGES[a], band: BRACKETS[b],
-        people_start: at(P, r, p[0]), people_in: movedIn(P, r, p), people_out: movedOut(P, r, p), people_net: net(P, r, p),
-        returns_start: at(R, r, p[0]), returns_in: movedIn(R, r, p), returns_out: movedOut(R, r, p),
-        income_start: at(A, r, p[0]), income_in: movedIn(A, r, p), income_out: movedOut(A, r, p), income_net: net(A, r, p),
+        people_start: P.base(r, p[0]), people_in: movedIn(P, r, p), people_out: movedOut(P, r, p), people_net: net(P, r, p),
+        returns_start: R.base(r, p[0]), returns_in: movedIn(R, r, p), returns_out: movedOut(R, r, p),
+        income_start: A.base(r, p[0]), income_in: movedIn(A, r, p), income_out: movedOut(A, r, p), income_net: net(A, r, p),
         avg_left: whole(avg.left), avg_arrived: whole(avg.arrived), avg_stayed: whole(avg.stayed),
       });
     }
@@ -128,7 +131,7 @@ const pct0 = (v) => Math.round(v * 100) + '%';
 const pctBox = (v, signed) => sign(v, signed) + (Math.abs(v) * 100).toFixed(Math.abs(v) >= 0.00995 ? 1 : 2) + '%';
 const FMT = { usd, cnt, full, pct, pct0, pctBox };
 
-// Page state, all of it in the URL: ?s=MA,FL&view=2019-2024&size=agi&nest=inc&zoom=7
+// Page state, all of it in the URL: ?s=MA,FL&view=2020-2021&size=agi&nest=inc&zoom=7
 const DEFAULT_STATES = ['MA', 'FL'];
 const VIEWS = [...YEARS, ...Object.keys(PERIODS)];
 const SIZES = ['people', 'agi'];
@@ -165,5 +168,5 @@ function writeState(s) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { BRACKETS, AGES, B_SHORT, A_SHORT, toObjects, indexRows, MEASURES, YEARS, PERIODS, isChange, periodOf, yearOf, at, movedIn, movedOut, net, rate, avgIncome, tableColumns, tableRows, toCSV, scaleMax, FMT, DEFAULT_STATES, readState, writeState };
+  module.exports = { BRACKETS, AGES, B_SHORT, A_SHORT, toObjects, indexRows, MEASURES, YEARS, PERIODS, isChange, periodOf, yearOf, at, after, movedIn, movedOut, net, rate, avgIncome, tableColumns, tableRows, toCSV, scaleMax, FMT, DEFAULT_STATES, readState, writeState };
 }

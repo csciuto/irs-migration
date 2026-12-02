@@ -25,7 +25,6 @@ test('Massachusetts totals match the IRS files', () => {
     [80951, 114350, 7739011, 99229, 145174, 11390822, 2854286 + 99626 + 99229]);
   // 1920inmigall.csv
   assert.deepEqual([r.base_people_2019, r.in_people_2019, r.out_people_2019], [5592644, 111808, 148638]);
-  assert.deepEqual(m.YEARS, ['2019', '2021', '2023', '2024']);
 });
 
 test('income bands and age groups add up to each state total', () => {
@@ -53,18 +52,20 @@ test('2023 base, 2024 and the change', () => {
   assert.equal(m.FMT.pct(m.rate(A, fl), true), '+1.64%');
 });
 
-test('longer periods add up each year of moves, as a share of the first year', () => {
+test('every change is one file: the same returns, so end = start + in − out', () => {
   const t = idx.get('MA', 0, 0);
-  const sum = (k, ys) => ys.reduce((s, y) => s + t[`${k}_people_${y}`], 0);
-  assert.equal(m.net(P, t, [2019, 2021]), sum('in', [2019, 2020]) - sum('out', [2019, 2020]));
-  assert.equal(m.net(P, t, [2019, 2024]), sum('in', [2019, 2020, 2021, 2022, 2023]) - sum('out', [2019, 2020, 2021, 2022, 2023]));
-  assert.equal(m.net(P, t, [2019, 2024]), m.net(P, t, [2019, 2021]) + m.net(P, t, [2021, 2023]) + m.net(P, t, [2023, 2024]));
-  assert.equal(m.rate(P, t, [2021, 2023]), m.net(P, t, [2021, 2023]) / t.base_people_2021);
-  assert.equal(m.at(P, t, '2019'), 5592644);
-  assert.equal(m.FMT.pct(m.rate(P, t, [2019, 2024]), true), '−3.35%');
+  assert.deepEqual(m.YEARS, ['2019', '2020', '2021', '2022', '2023', '2024']);
+  assert.deepEqual(Object.values(m.PERIODS), [[2019, 2020], [2020, 2021], [2021, 2022], [2022, 2023], [2023, 2024]]);
+  // 1920inmigall.csv
+  assert.equal(m.net(P, t, [2019, 2020]), 111808 - 148638);
+  assert.equal(m.after(P, t, [2019, 2020]), 5592644 + 111808 - 148638);
+  assert.equal(m.rate(P, t, [2020, 2021]), (t.in_people_2020 - t.out_people_2020) / t.base_people_2020);
+  // the next file's start is other returns, not the last file's end
+  assert.notEqual(m.at(P, t, '2020'), m.after(P, t, [2019, 2020]));
+  assert.equal(m.at(P, t, '2024'), m.after(P, t, [2023, 2024]));
   // a year view's change: the period that starts there (2024: ends there)
-  assert.deepEqual(['2019', '2021', '2023', '2024', '2019-2024'].map(m.periodOf), [[2019, 2021], [2021, 2023], [2023, 2024], [2023, 2024], [2019, 2024]]);
-  assert.deepEqual(['2021', '2021-2023'].map(m.yearOf), ['2021', '2021']);
+  assert.deepEqual(['2019', '2022', '2023', '2024', '2020-2021'].map(m.periodOf), [[2019, 2020], [2022, 2023], [2023, 2024], [2023, 2024], [2020, 2021]]);
+  assert.deepEqual(['2022', '2022-2023'].map(m.yearOf), ['2022', '2022']);
 });
 
 test('the change color scale ignores the extremes and is capped', () => {
@@ -102,9 +103,10 @@ test('URL state: defaults stay out of the address, bad values fall back', () => 
   const d = m.readState('', CODES);
   assert.deepEqual(d, { list: ['MA', 'FL'], view: '2023', size: 'people', nest: 'age', zoom: null });
   assert.equal(m.writeState(d), '');
-  const s = m.readState('?s=ri,CA,XX,CA&view=2019-2024&size=agi&nest=inc&zoom=7', CODES);
-  assert.deepEqual(s, { list: ['RI', 'CA'], view: '2019-2024', size: 'agi', nest: 'inc', zoom: 7 });
-  assert.equal(m.writeState(s), '?s=RI,CA&view=2019-2024&size=agi&nest=inc&zoom=7');
+  const s = m.readState('?s=ri,CA,XX,CA&view=2020-2021&size=agi&nest=inc&zoom=7', CODES);
+  assert.deepEqual(s, { list: ['RI', 'CA'], view: '2020-2021', size: 'agi', nest: 'inc', zoom: 7 });
+  assert.equal(m.writeState(s), '?s=RI,CA&view=2020-2021&size=agi&nest=inc&zoom=7');
+  assert.equal(m.readState('?view=2019-2024', CODES).view, '2023');   // multi-year views are gone
   assert.equal(m.readState('?view=change', CODES).view, '2023-2024');   // older links
   assert.deepEqual(m.readState(m.writeState(s), CODES), s);
   assert.equal(m.readState('?zoom=7', CODES).zoom, null);   // ages have six blocks
@@ -123,8 +125,8 @@ test('average income of those who left, arrived and stayed', () => {
   assert.equal(Math.round(av.stayed), Math.round(((385105429 + (t.base_agi_k_2023 - 385105429 - 11390822)) * 1000) / (2854286 + 99626)));
   assert.equal(Math.round(av.stayed), 134063);
   assert.deepEqual(m.avgIncome({ ...t, out_returns_2023: 0 }).left, null);
-  const two = m.avgIncome(t, [2019, 2021]);
-  assert.equal(two.left, ((t.out_agi_k_2019 + t.out_agi_k_2020) * 1000) / (t.out_returns_2019 + t.out_returns_2020));
+  const early = m.avgIncome(t, [2020, 2021]);
+  assert.equal(early.left, (t.out_agi_k_2020 * 1000) / t.out_returns_2020);
 });
 
 test('the numbers table: every cell and total, and its CSV', () => {
@@ -140,8 +142,8 @@ test('the numbers table: every cell and total, and its CSV', () => {
   assert.match(lines[0], /"Avg income per return, stayed, 2023–2024 \(\$\)"$/);
   assert.equal(lines[1], 'Massachusetts,All ages,All incomes,5660009,114350,145174,-30824,3053141,80951,99229,407401661000,7739011000,11390822000,-3651811000,114793,95601,134063');
   assert.equal(m.toCSV([{ state: 'A, "B"' }]).split('\n')[1].split(',')[0], '"A');   // quoted
-  const early = m.tableRows(idx, 'MA', [2019, 2021])[0];
+  const early = m.tableRows(idx, 'MA', [2019, 2020])[0];
   assert.equal(early.people_start, 5592644);
-  assert.equal(early.people_net, -81574);
-  assert.match(m.toCSV([early], [2019, 2021]).split('\n')[0], /"People, 2019","People moved in, 2019–2021"/);
+  assert.equal(early.people_net, 111808 - 148638);
+  assert.match(m.toCSV([early], [2019, 2020]).split('\n')[0], /"People, 2019","People moved in, 2019–2020"/);
 });

@@ -262,26 +262,27 @@ test('pill changes are colored: blue up, orange down', async ({ page }) => {
   await expect(page.locator('.pill').nth(1).locator('.up')).toHaveText('+0.28%');     // Florida
 });
 
-test('earlier years, and the change over longer periods', async ({ page }) => {
+test('every year from 2019, and the change in each year', async ({ page }) => {
   await page.goto('/');
+  for (const y of ['2019', '2020', '2021', '2022', '2023', '2024']) await expect(page.getByRole('button', { name: y, exact: true })).toBeVisible();
   await page.getByRole('button', { name: '2019', exact: true }).click();
   await expect(page).toHaveURL(/view=2019/);
   await expect(card(page, 0).locator('.big')).toHaveText('5.59M people');
-  await expect(page.locator('.pill').nth(0).locator('.pval').first()).toHaveText('5.59M · −1.46% ’19–21');   // a year view names its period
-  await page.getByRole('button', { name: '2019–24', exact: true }).click();
-  await expect(page).toHaveURL(/view=2019-2024/);
+  await expect(page.locator('.pill').nth(0).locator('.pval').first()).toHaveText('5.59M · −0.66% ’19–20');   // a year view names its period
+  await page.getByRole('button', { name: '2020–21', exact: true }).click();
+  await expect(page).toHaveURL(/view=2020-2021/);
   await expect(page.getByRole('button', { name: '2019', exact: true })).toHaveAttribute('aria-pressed', 'false');
-  await expect(card(page, 0).locator('.big')).toHaveText('−187.4K people (−3.35%)');
-  await expect(card(page, 1).locator('.big')).toHaveText('+832.9K people (+5.01%)');
-  await expect(page.locator('.pill').nth(0).locator('.pval').first()).toHaveText('5.59M · −3.35%');
+  await expect(card(page, 0).locator('.big')).toHaveText('−44.7K people (−0.83%)');
+  await expect(card(page, 1).locator('.big')).toHaveText('+259.3K people (+1.58%)');
+  await expect(page.locator('.pill').nth(0).locator('.pval').first()).toHaveText('5.40M · −0.83%');
   await page.locator('#numbers summary').click();
-  await expect(page.locator('#tables table').first().locator('caption')).toHaveText('Massachusetts, 2019–2024');
+  await expect(page.locator('#tables table').first().locator('caption')).toHaveText('Massachusetts, 2020–2021');
   await page.goto('/?view=change');   // older links open on 2023–24
   await expect(page.getByRole('button', { name: '2023–24', exact: true })).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('pill text is never cut off, even sized by income with the period named', async ({ page }) => {
-  for (const q of ['?s=NY,TX,FL,MA&view=2021&size=agi', '?s=NY,TX,FL&view=2019-2024&size=agi&zoom=6']) {
+  for (const q of ['?s=NY,TX,FL,MA&view=2021&size=agi', '?s=NY,TX,FL&view=2020-2021&size=agi&zoom=6']) {
     await page.goto('/' + q);
     await expect(page.locator('.pill')).not.toHaveCount(0);
     const cut = await page.locator('.pill .pval:not([hidden])').evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent));

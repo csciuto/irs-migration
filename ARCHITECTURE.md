@@ -54,12 +54,14 @@ flowchart LR
   the group. Pills also remove a state (×), jump to its card, and end with "+ Add a state".
 - **Years and changes.** Each IRS file counts only returns filed in both of its years. data.js keeps, per file
   (named by its first year), the first-year size (the IRS `nonmig` + `samest` + `outflow` columns), moves in and
-  moves out. 2019, 2021 and 2023 are those first-year sizes; 2024 is 2023 + moves in − moves out. Income is each
-  file's `y2_agi` columns (the second-year returns). A change view sums the moves of every file in the period
-  (2019–24 = all five) and colors each cell by net ÷ its first-year size. Sizes from different files are different
-  sets of returns, so the tooltip shows the starting size, not an end size, except for 2023 → 2024.
-- **Pills in a year view** show the change for the period that starts that year (2024: 2023–24), and name it
-  (’19–21); the Numbers tables and CSV follow the same period.
+  moves out. 2019–2023 are those first-year sizes; 2024 is 2023 + moves in − moves out. Income is each file's
+  `y2_agi` columns (the second-year returns). Each change view is exactly one file, so end = start + in − out
+  (`after()`), and colors each cell by net ÷ its first-year size.
+- **No multi-year changes.** Files are different sets of returns, sorted by that year's age and income (fixed-dollar
+  bands that raises and inflation push people across), so a file's end isn't the next file's start and adding
+  files up would mix moving with everything else. Only change views measure moving.
+- **Pills in a year view** show the change starting that year (2024: 2023–24), and name it (’19–20); the Numbers
+  tables and CSV follow the same file.
 - **Boxes stay put between years.** The layout is computed for 2023 and then re-run with the shown year's values through
   `treemapResquarify`, which keeps the arrangement and only resizes, so flipping years shows how small the change is.
 - **Shared color scale.** The darkest change shade is the 90th percentile of |change| among the boxes on screen,
@@ -76,7 +78,7 @@ flowchart LR
 ## Testing and deploy
 
 - `npm test`: Node's test runner. Pins Massachusetts' totals to the IRS file, checks that every state's income
-  bands and age groups add up to its total, checks 2024, the change and multi-year sums, the color scale, number formats and URL
+  bands and age groups add up to its total, checks 2024 and each year's change, the color scale, number formats and URL
   round trips.
 - `npm run test:e2e`: Playwright at desktop and phone size, with axe on both pages.
 - Pushing to `main` runs both in GitHub Actions (the shared workflow in
@@ -86,7 +88,8 @@ flowchart LR
 ## Known limits
 
 - Only returns filed in both years of each file: deaths, first-time filers and people who stopped filing are left
-  out, and each file's set differs (2020–21 matched notably fewer). Income isn't adjusted for inflation.
+  out, and each file's set differs (2020–21 matched notably fewer). Income isn't adjusted for inflation, and the
+  bands are fixed dollar amounts, so comparing year views mixes moving with raises, inflation and aging.
 - The IRS top band is $200K+; millionaires can't be separated out.
 - A state's moves in and out include moves to and from outside the 50 states (abroad, Puerto Rico, military
   addresses overseas): about 3% of moves out and 2% of moves in, per the IRS state-to-state files. The gross file
