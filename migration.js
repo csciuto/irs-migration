@@ -19,63 +19,85 @@ function indexRows(rows) {
   };
 }
 
-// The file counts returns filed in both 2023 and 2024. A state's 2023 count is those that stayed, moved within the
-// state, or left; 2024 is the same returns by where they filed in 2024 = 2023 + in − out. AGI is from the 2024
-// returns (the 2023 tax year), in thousands in the file.
-const MEASURES = {
-  people: { base: (r) => r.stay_people + r.within_state_people + r.out_people, in: (r) => r.in_people, out: (r) => r.out_people, unit: 'people' },
-  agi: { base: (r) => (r.stay_agi_k + r.within_state_agi_k + r.out_agi_k) * 1000, in: (r) => r.in_agi_k * 1000, out: (r) => r.out_agi_k * 1000, unit: 'income' },
-  returns: { base: (r) => r.stay_returns + r.within_state_movers + r.out_returns, in: (r) => r.in_returns, out: (r) => r.out_returns, unit: 'returns' },
-};
-const at = (m, r, year) => (year === '2024' ? m.base(r) + m.in(r) - m.out(r) : m.base(r));
-const net = (m, r) => m.in(r) - m.out(r);
-const rate = (m, r) => net(m, r) / m.base(r);
+// Each IRS file counts returns filed in two straight years (matched by taxpayer ID); data.js keeps, per file and
+// named by its first year Y: the size in Y (stayed + moved within the state + moved out), moves in and moves out.
+// AGI is from the second-year returns (tax year Y), in thousands in the file.
+// A year's size comes from the file that starts that year; 2024 is the 2023 file's second year (2023 + in − out).
+const col = (r, k, y) => r[`${k}_${y}`];
+const measure = (key, mult, unit) => ({
+  base: (r, y = 2023) => col(r, 'base_' + key, y) * mult,
+  in: (r, y = 2023) => col(r, 'in_' + key, y) * mult,
+  out: (r, y = 2023) => col(r, 'out_' + key, y) * mult,
+  unit,
+});
+const MEASURES = { people: measure('people', 1, 'people'), agi: measure('agi_k', 1000, 'income'), returns: measure('returns', 1, 'returns') };
 
-// Average 2024-return income per return of those who left the state, arrived in it, and stayed (including
-// those who moved within the state). null where a group has no returns.
-function avgIncome(r) {
-  const per = (agiK, n) => (n ? (agiK * 1000) / n : null);
+// What can be shown: four years, and the change from moves over four periods.
+const YEARS = ['2019', '2021', '2023', '2024'];
+const PERIODS = { '2019-2021': [2019, 2021], '2021-2023': [2021, 2023], '2023-2024': [2023, 2024], '2019-2024': [2019, 2024] };
+const isChange = (view) => view in PERIODS;
+// the period a view's change refers to: its own, or for a year, the period that starts (2024: ends) there
+const periodOf = (view) => PERIODS[view] || { 2019: [2019, 2021], 2021: [2021, 2023], 2023: [2023, 2024], 2024: [2023, 2024] }[view];
+const yearOf = (view) => String(isChange(view) ? PERIODS[view][0] : view);
+
+const at = (m, r, year) => (Number(year) === 2024 ? m.base(r, 2023) + m.in(r, 2023) - m.out(r, 2023) : m.base(r, Number(year)));
+// moves over a period add up each year's file: 2019→2021 is the 2019–20 and 2020–21 files
+const files = ([y0, y1]) => Array.from({ length: y1 - y0 }, (_, i) => y0 + i);
+const movedIn = (m, r, p = [2023, 2024]) => files(p).reduce((t, y) => t + m.in(r, y), 0);
+const movedOut = (m, r, p = [2023, 2024]) => files(p).reduce((t, y) => t + m.out(r, y), 0);
+const net = (m, r, p = [2023, 2024]) => movedIn(m, r, p) - movedOut(m, r, p);
+const rate = (m, r, p = [2023, 2024]) => net(m, r, p) / at(m, r, p[0]);
+
+// Average income per return of those who left the state, arrived in it, and stayed (including those who moved
+// within the state), over a period's files. null where a group has no returns.
+function avgIncome(r, p = [2023, 2024]) {
+  const A = MEASURES.agi, R = MEASURES.returns, sum = (fn) => files(p).reduce((t, y) => t + fn(y), 0);
+  const per = (agi, n) => (n ? agi / n : null);
   return {
-    left: per(r.out_agi_k, r.out_returns),
-    arrived: per(r.in_agi_k, r.in_returns),
-    stayed: per(r.stay_agi_k + r.within_state_agi_k, r.stay_returns + r.within_state_movers),
+    left: per(sum((y) => A.out(r, y)), sum((y) => R.out(r, y))),
+    arrived: per(sum((y) => A.in(r, y)), sum((y) => R.in(r, y))),
+    stayed: per(sum((y) => A.base(r, y) - A.out(r, y)), sum((y) => R.base(r, y) - R.out(r, y))),
   };
 }
 
-// The numbers behind one state's treemaps: every age × income cell plus the totals, as plain values.
-const TABLE_COLUMNS = [
-  ['state', 'State'], ['age', 'Age'], ['band', 'Income band'],
-  ['people_2023', 'People, 2023'], ['people_in', 'People moved in'], ['people_out', 'People moved out'], ['people_net', 'People, net'],
-  ['returns_2023', 'Returns, 2023'], ['returns_in', 'Returns moved in'], ['returns_out', 'Returns moved out'],
-  ['income_2023', 'Income, 2023 ($)'], ['income_in', 'Income moved in ($)'], ['income_out', 'Income moved out ($)'], ['income_net', 'Income, net ($)'],
-  ['avg_left', 'Avg income per return, left ($)'], ['avg_arrived', 'Avg income per return, arrived ($)'], ['avg_stayed', 'Avg income per return, stayed ($)'],
-];
-function tableRows(idx, st) {
+// The numbers behind one state's treemaps for a period: every age × income cell plus the totals, as plain values.
+function tableColumns([y0, y1]) {
+  const span = `${y0}–${y1}`;
+  return [
+    ['state', 'State'], ['age', 'Age'], ['band', 'Income band'],
+    ['people_start', `People, ${y0}`], ['people_in', `People moved in, ${span}`], ['people_out', `People moved out, ${span}`], ['people_net', `People, net, ${span}`],
+    ['returns_start', `Returns, ${y0}`], ['returns_in', `Returns moved in, ${span}`], ['returns_out', `Returns moved out, ${span}`],
+    ['income_start', `Income, ${y0} ($)`], ['income_in', `Income moved in, ${span} ($)`], ['income_out', `Income moved out, ${span} ($)`], ['income_net', `Income, net, ${span} ($)`],
+    ['avg_left', `Avg income per return, left, ${span} ($)`], ['avg_arrived', `Avg income per return, arrived, ${span} ($)`], ['avg_stayed', `Avg income per return, stayed, ${span} ($)`],
+  ];
+}
+function tableRows(idx, st, p = [2023, 2024]) {
   const out = [];
   for (let a = 0; a < 7; a++) {
     for (let b = 0; b < 8; b++) {
-      const r = idx.get(st, b, a), P = MEASURES.people, R = MEASURES.returns, A = MEASURES.agi, avg = avgIncome(r);
+      const r = idx.get(st, b, a), P = MEASURES.people, R = MEASURES.returns, A = MEASURES.agi, avg = avgIncome(r, p);
       const whole = (v) => (v == null ? null : Math.round(v));
       out.push({
         state: r.state_name, age: AGES[a], band: BRACKETS[b],
-        people_2023: P.base(r), people_in: P.in(r), people_out: P.out(r), people_net: net(P, r),
-        returns_2023: R.base(r), returns_in: R.in(r), returns_out: R.out(r),
-        income_2023: A.base(r), income_in: A.in(r), income_out: A.out(r), income_net: net(A, r),
+        people_start: at(P, r, p[0]), people_in: movedIn(P, r, p), people_out: movedOut(P, r, p), people_net: net(P, r, p),
+        returns_start: at(R, r, p[0]), returns_in: movedIn(R, r, p), returns_out: movedOut(R, r, p),
+        income_start: at(A, r, p[0]), income_in: movedIn(A, r, p), income_out: movedOut(A, r, p), income_net: net(A, r, p),
         avg_left: whole(avg.left), avg_arrived: whole(avg.arrived), avg_stayed: whole(avg.stayed),
       });
     }
   }
   return out;
 }
-function toCSV(rows) {
+function toCSV(rows, p = [2023, 2024]) {
+  const TABLE_COLUMNS = tableColumns(p);
   const cell = (v) => (v == null ? '' : /[",\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v));
   return [TABLE_COLUMNS.map(([, h]) => cell(h)).join(','), ...rows.map((r) => TABLE_COLUMNS.map(([k]) => cell(r[k])).join(','))].join('\n') + '\n';
 }
 
 // Color scale for the change view: the 90th percentile of |change| among the boxes shown, capped at 6%,
 // so a few extreme small boxes don't wash out the rest.
-function scaleMax(m, rows) {
-  const v = rows.map((r) => Math.abs(rate(m, r))).sort((a, b) => a - b);
+function scaleMax(m, rows, p = [2023, 2024]) {
+  const v = rows.map((r) => Math.abs(rate(m, r, p))).sort((a, b) => a - b);
   if (!v.length) return 0.01;
   const q = v[Math.min(v.length - 1, Math.floor(0.9 * (v.length - 1)))];
   return Math.min(0.06, q || 0.01);
@@ -106,9 +128,9 @@ const pct0 = (v) => Math.round(v * 100) + '%';
 const pctBox = (v, signed) => sign(v, signed) + (Math.abs(v) * 100).toFixed(Math.abs(v) >= 0.00995 ? 1 : 2) + '%';
 const FMT = { usd, cnt, full, pct, pct0, pctBox };
 
-// Page state, all of it in the URL: ?s=MA,FL&view=change&size=agi&nest=inc&zoom=7
+// Page state, all of it in the URL: ?s=MA,FL&view=2019-2024&size=agi&nest=inc&zoom=7
 const DEFAULT_STATES = ['MA', 'FL'];
-const VIEWS = ['2023', '2024', 'change'];
+const VIEWS = [...YEARS, ...Object.keys(PERIODS)];
 const SIZES = ['people', 'agi'];
 const NESTS = ['age', 'inc'];
 const outerCount = (nest) => (nest === 'age' ? 6 : 7);
@@ -120,7 +142,7 @@ function readState(search, codes) {
   const s = {
     // ?s= (empty) means every state was removed; no s at all means the default pair
     list: list.length || q.get('s') === '' ? list : DEFAULT_STATES.filter((c) => codes.includes(c)),
-    view: pick('view', VIEWS, '2023'),
+    view: q.get('view') === 'change' ? '2023-2024' : pick('view', VIEWS, '2023'),   // 'change' from older links
     size: pick('size', SIZES, 'people'),
     nest: pick('nest', NESTS, 'age'),
     zoom: null,
@@ -143,5 +165,5 @@ function writeState(s) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { BRACKETS, AGES, B_SHORT, A_SHORT, toObjects, indexRows, MEASURES, at, net, rate, avgIncome, TABLE_COLUMNS, tableRows, toCSV, scaleMax, FMT, DEFAULT_STATES, readState, writeState };
+  module.exports = { BRACKETS, AGES, B_SHORT, A_SHORT, toObjects, indexRows, MEASURES, YEARS, PERIODS, isChange, periodOf, yearOf, at, movedIn, movedOut, net, rate, avgIncome, tableColumns, tableRows, toCSV, scaleMax, FMT, DEFAULT_STATES, readState, writeState };
 }

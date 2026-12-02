@@ -106,7 +106,7 @@
   }
   const zoomHint = () => (matchMedia('(hover: none)').matches ? 'Tap again to zoom in' : 'Click to zoom in');
 
-  // Layout keeps the 2023 arrangement for 2024 (resquarify), so switching years leaves every box in place.
+  // Layout keeps the 2023 arrangement for the other years (resquarify), so switching years leaves every box in place.
   function layout(st, W, H) {
     const m = MEASURES[S.size], D = dims();
     const data = S.zoom != null
@@ -116,28 +116,29 @@
       .paddingOuter((d) => (d.depth && S.zoom == null ? 2 : 0)).paddingTop((d) => (d.depth === 1 && S.zoom == null ? 20 : 0));
     const root = d3.hierarchy(data);
     tm(root.sum((d) => (d.children ? 0 : at(m, d.r, '2023'))));
-    if (S.view === '2024') tm(root.sum((d) => (d.children ? 0 : at(m, d.r, '2024'))));
+    const yr = yearOf(S.view);
+    if (yr !== '2023') tm(root.sum((d) => (d.children ? 0 : at(m, d.r, yr))));
     return root;
   }
 
   function draw(st, fig, maxRate) {
     const el = fig.querySelector('.tm');
-    const m = MEASURES[S.size], f = fmtOf(m), D = dims(), chg = S.view === 'change', yr = chg ? '2023' : S.view;
+    const m = MEASURES[S.size], f = fmtOf(m), D = dims(), chg = isChange(S.view), yr = yearOf(S.view), p = periodOf(S.view);
     const total = get(st, 0, 0);
     const whole = S.zoom != null ? D.group(st, S.zoom) : total;
     const wholeName = S.zoom != null ? 'the group' : 'the state';
     // in the Change view the headline number is the change, written like the block headings: −$3.65B (−0.90%)
-    const change = (r) => `${f(net(m, r), true)} (${F.pct(rate(m, r), true)})`;
-    const inOut = (r) => `in ${f(m.in(r))} · out ${f(m.out(r))}`;
+    const change = (r) => `${f(net(m, r, p), true)} (${F.pct(rate(m, r, p), true)})`;
+    const inOut = (r) => `in ${f(movedIn(m, r, p))} · out ${f(movedOut(m, r, p))}`;
     // the gray line: whatever the bold total above it doesn't already say
     const sizes = (r) => [m !== P && `${F.cnt(at(P, r, yr))} people`, `${F.cnt(at(R, r, yr))} returns`, m !== A && F.usd(at(A, r, yr))].filter(Boolean).join(' · ');
     fig.querySelector('.tot').textContent = chg ? 'Total: ' + inOut(total) : `${yr}: ${sizes(total)}`;
-    const avgEl = fig.querySelector('.avg'), av = avgIncome(S.zoom != null ? D.group(st, S.zoom) : total);
+    const avgEl = fig.querySelector('.avg'), av = avgIncome(S.zoom != null ? D.group(st, S.zoom) : total, p);
     avgEl.hidden = !chg;
     avgEl.textContent = `${S.zoom != null ? D.oName[S.zoom] + ' avg' : 'Avg'} income: left ${F.usd(av.left)} · arrived ${F.usd(av.arrived)} · stayed ${F.usd(av.stayed)}`;
     // the state's total, in bold
     const big = at(m, total, yr), what = m === A ? ' income' : ' people';
-    fig.querySelector('.big').textContent = chg ? `${f(net(m, total), true)}${what} (${F.pct(rate(m, total), true)})` : f(big) + what;
+    fig.querySelector('.big').textContent = chg ? `${f(net(m, total, p), true)}${what} (${F.pct(rate(m, total, p), true)})` : f(big) + what;
     const gt = fig.querySelector('.gtot');
     gt.hidden = S.zoom == null;
     if (S.zoom != null) {
@@ -158,9 +159,10 @@
     // tooltip rows; the one the box's label shows (the Size by measure, or the net) comes first, in bold
     const rows = (r) => {
       if (chg) {
-        const av = avgIncome(r), u = (v) => (v == null ? '—' : F.usd(v));
-        return [['Net', f(net(m, r), true) + '  (' + F.pct(rate(m, r), true) + ' change)', true], ['Moved in', f(m.in(r))], ['Moved out', f(m.out(r))],
-          ['2023 → 2024', f(at(m, r, '2023')) + ' → ' + f(at(m, r, '2024'))],
+        const av = avgIncome(r, p), u = (v) => (v == null ? '—' : F.usd(v));
+        return [['Net', f(net(m, r, p), true) + '  (' + F.pct(rate(m, r, p), true) + ' change)', true], ['Moved in', f(movedIn(m, r, p))], ['Moved out', f(movedOut(m, r, p))],
+          // the % is of the starting size; a later year's size isn't start + net except one year apart (other files, other returns)
+          p[1] - p[0] === 1 ? [`${p[0]} → ${p[1]}`, f(at(m, r, p[0])) + ' → ' + f(at(m, r, p[1]))] : [String(p[0]), f(at(m, r, p[0]))],
           ['Avg income', 'left ' + u(av.left) + ' · arrived ' + u(av.arrived) + ' · stayed ' + u(av.stayed)]];
       }
       const share = (mm, fmt, name) => [name, fmt(at(mm, r, yr)) + '  (' + F.pct(at(mm, r, yr) / at(mm, whole, yr)) + ' of ' + wholeName + ')', mm === m];
@@ -169,7 +171,7 @@
       return list.concat([['Average income per return', F.usd(at(A, r, yr) / at(R, r, yr))]]);
     };
     // a box's label: its name, then its number and share (or its net and % change), as many lines as fit
-    const lines = (r, name) => (chg ? [name, f(net(m, r), true), F.pctBox(rate(m, r), true)] : [name, f(at(m, r, yr)), F.pctBox(at(m, r, yr) / at(m, whole, yr))]);
+    const lines = (r, name) => (chg ? [name, f(net(m, r, p), true), F.pctBox(rate(m, r, p), true)] : [name, f(at(m, r, yr)), F.pctBox(at(m, r, yr) / at(m, whole, yr))]);
     // Try the roomiest layout first and keep the first that fits the box, so the number and % survive in
     // short or narrow boxes: three lines; the number and % sharing a line; all on one line; then dropping the %.
     const label = (x, y, w, h, [a, b, c], ink) => {
@@ -183,7 +185,7 @@
     };
     const leaf = (c, o, onZoom) => {
       const r = c.data.r, w = c.x1 - c.x0, h = c.y1 - c.y0;
-      const hc = chg ? heat(rate(m, r)) : null;
+      const hc = chg ? heat(rate(m, r, p)) : null;
       const title = `${NAME[st]} · ${AGES[S.nest === 'age' ? o : c.data.i]} · ${BRACKETS[S.nest === 'age' ? c.data.i : o]}`;
       const show = (ev) => tip.show(ev, title, onZoom ? rows(r).concat([['', zoomHint()]]) : rows(r));
       const rect = svg.append('rect').attr('x', c.x0).attr('y', c.y0).attr('width', w).attr('height', h)
@@ -212,7 +214,7 @@
         .on('pointerup', (ev) => tapOrZoom(ev, `${st}-g${o}`, gshow, zoom)).on('click', () => { if (lastPointer === 'mouse') zoom(); })
         .on('focus', (ev) => gshow(ev)).on('blur', () => tip.hide())
         .on('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); zoom(); } });
-      const v = chg ? `${f(net(m, gr), true)} (${F.pct(rate(m, gr), true)})` : `${f(at(m, gr, yr))} (${F.pct0(at(m, gr, yr) / at(m, total, yr))})`;
+      const v = chg ? `${f(net(m, gr, p), true)} (${F.pct(rate(m, gr, p), true)})` : `${f(at(m, gr, yr))} (${F.pct0(at(m, gr, yr) / at(m, total, yr))})`;
       const gw = g.x1 - g.x0 - 9;
       const t = svg.append('text').attr('class', 'grp').attr('x', g.x0 + 5).attr('y', g.y0 + 14).style('fill', chg ? 'var(--fg)' : null);
       for (const s of [`${D.oName[o]}  ${v}`, `${D.oShort[o]} ${v}`, D.oShort[o], '']) { t.text(s); if (fits(t, gw)) break; }
@@ -242,8 +244,8 @@
   // The strip at the top: one pill per state with its circle to scale (area ∝ total, the largest state = full size),
   // its total, and × to remove it; then "+ Add a state". Zoomed in, the group fills part of each circle.
   function strip() {
-    const m = MEASURES[S.size], f = fmtOf(m), yr = S.view === 'change' ? '2023' : S.view, D = dims();
-    const R0 = 26, rad = (v) => R0 * Math.sqrt(v / maxTotal(m, yr));
+    const m = MEASURES[S.size], f = fmtOf(m), yr = yearOf(S.view), p = periodOf(S.view), D = dims();
+    const R0 = 22, rad = (v) => R0 * Math.sqrt(v / maxTotal(m, yr));
     const add = $('#add');
     const pills = S.list.map((st) => {
       const total = get(st, 0, 0), v = at(m, total, yr);
@@ -264,10 +266,15 @@
       // the size and its change from moves; zoomed in, a line for the group the same way
       // the % is blue when it went up, orange when it went down
       const pctSpan = (x) => { const s = document.createElement('span'); s.className = x > 0 ? 'up' : x < 0 ? 'down' : ''; s.textContent = F.pct(x, true); return s; };
-      val.append(`${f(v)} · `, pctSpan(rate(m, total)));
+      // in a year view, the period is named: the change it refers to isn't otherwise on screen
+      const span = document.createElement('span');
+      span.className = 'per';
+      span.textContent = ` ’${String(p[0]).slice(2)}–${String(p[1]).slice(2)}`;
+      val.append(`${f(v)} · `, pctSpan(rate(m, total, p)));
+      if (!isChange(S.view)) val.append(span);
       const grp = document.createElement('span');
       grp.className = 'pval';
-      if (S.zoom != null) { const g = D.group(st, S.zoom); grp.append(`${D.oShort[S.zoom]} ${f(at(m, g, yr))} · `, pctSpan(rate(m, g))); }
+      if (S.zoom != null) { const g = D.group(st, S.zoom); grp.append(`${D.oShort[S.zoom]} ${f(at(m, g, yr))} · `, pctSpan(rate(m, g, p))); }
       grp.hidden = S.zoom == null;
       const txt = document.createElement('span');
       txt.className = 'ptxt';
@@ -289,7 +296,7 @@
     const D = dims();
     const label = (txt) => { const s = document.createElement('span'); s.textContent = txt; return s; };
     const k = $('#key');
-    if (S.view === 'change') {
+    if (isChange(S.view)) {
       const ramp = (c, txt) => {
         const sp = document.createElement('span'), rr = document.createElement('span');
         rr.className = 'ramp';
@@ -309,22 +316,22 @@
 
   // The numbers behind the treemaps: one table per chosen state, and the same rows as a CSV download.
   function numbers() {
-    const wrap = $('#tables');
-    const money = new Set(['income_2023', 'income_in', 'income_out', 'income_net', 'avg_left', 'avg_arrived', 'avg_stayed']);
+    const wrap = $('#tables'), p = periodOf(S.view), COLS = tableColumns(p);
+    const money = new Set(['income_start', 'income_in', 'income_out', 'income_net', 'avg_left', 'avg_arrived', 'avg_stayed']);
     const signed = new Set(['people_net', 'income_net']);
     const show = (k, v) => (v == null ? '—' : typeof v === 'string' ? v : (money.has(k) ? (v < 0 ? '−$' : signed.has(k) && v > 0 ? '+$' : '$') + F.full(Math.abs(v)) : F.full(v, signed.has(k))));
     wrap.replaceChildren(...S.list.map((st) => {
       const t = document.createElement('table');
       const cap = document.createElement('caption');
-      cap.textContent = NAME[st];
+      cap.textContent = `${NAME[st]}, ${p[0]}–${p[1]}`;
       const head = document.createElement('tr');
-      TABLE_COLUMNS.slice(1).forEach(([, h]) => { const th = document.createElement('th'); th.scope = 'col'; th.textContent = h; head.appendChild(th); });
+      COLS.slice(1).forEach(([, h]) => { const th = document.createElement('th'); th.scope = 'col'; th.textContent = h; head.appendChild(th); });
       const thead = document.createElement('thead');
       thead.appendChild(head);
       const tbody = document.createElement('tbody');
-      tableRows(IDX, st).forEach((r) => {
+      tableRows(IDX, st, p).forEach((r) => {
         const tr = document.createElement('tr');
-        TABLE_COLUMNS.slice(1).forEach(([k], i) => { const c = document.createElement(i < 2 ? 'th' : 'td'); if (i < 2) c.scope = 'row'; c.textContent = show(k, r[k]); tr.appendChild(c); });
+        COLS.slice(1).forEach(([k], i) => { const c = document.createElement(i < 2 ? 'th' : 'td'); if (i < 2) c.scope = 'row'; c.textContent = show(k, r[k]); tr.appendChild(c); });
         tbody.appendChild(tr);
       });
       t.append(cap, thead, tbody);
@@ -343,7 +350,7 @@
     document.querySelectorAll('.seg[data-ctl]').forEach((grp) => grp.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === S[grp.dataset.ctl]))));
     const D = dims(), m = MEASURES[S.size];
     const shown = S.list.flatMap((st) => (S.zoom != null ? D.inner.map((i) => D.cell(st, S.zoom, i)) : D.outer.flatMap((o) => D.inner.map((i) => D.cell(st, o, i)))));
-    const maxRate = scaleMax(m, shown);
+    const maxRate = scaleMax(m, shown, periodOf(S.view));
     strip();
     cards();
     if ($('#numbers').open) numbers();
@@ -372,10 +379,11 @@
   $('#unzoom').addEventListener('click', () => set({ zoom: null }));
   $('#numbers').addEventListener('toggle', () => { if ($('#numbers').open) numbers(); });
   $('#csv').addEventListener('click', () => {
-    const blob = new Blob([toCSV(S.list.flatMap((st) => tableRows(IDX, st)))], { type: 'text/csv' });
+    const p = periodOf(S.view);
+    const blob = new Blob([toCSV(S.list.flatMap((st) => tableRows(IDX, st, p)), p)], { type: 'text/csv' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `interstate-migration-${S.list.join('-') || 'none'}.csv`;
+    a.download = `interstate-migration-${S.list.join('-') || 'none'}-${p[0]}-${p[1]}.csv`;
     document.body.appendChild(a);
     a.click();
     a.remove();

@@ -42,7 +42,7 @@ figure { margin: 0; }
 /* the states strip: one pill per state, its circle to scale */
 .strip { margin: 0 0 14px; }
 .pills { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.pill { display: flex; align-items: center; gap: 8px; width: 258px; height: 64px; padding: 4px 4px 4px 6px; box-sizing: border-box; border: 1px solid var(--rule); border-radius: 999px; background: var(--panel); }
+.pill { display: flex; align-items: center; gap: 6px; width: 266px; height: 64px; padding: 4px 4px 4px 6px; box-sizing: border-box; border: 1px solid var(--rule); border-radius: 999px; background: var(--panel); }
 .pill .sz { flex: none; display: block; }
 .pill .ptxt { display: flex; flex-direction: column; line-height: 1.25; flex: 1; min-width: 0; }
 .pill .pval { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -52,13 +52,14 @@ figure { margin: 0; }
 .pill .pval { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .pill .up { color: var(--up); font-weight: 600; }
 .pill .down { color: var(--down); font-weight: 600; }
-.pill .x { font: inherit; font-size: 18px; line-height: 1; border: 0; background: none; color: var(--muted); cursor: pointer; padding: 0 6px; align-self: center; }
+.pill .per { font-size: 11px; }
+.pill .x { font: inherit; font-size: 18px; line-height: 1; border: 0; background: none; color: var(--muted); cursor: pointer; padding: 0 3px; align-self: center; }
 .pill .x:hover { color: var(--fg); }
 .card { scroll-margin-top: 12px; }
 .empty { color: var(--muted); margin: 24px 0; }
 .crumb button { font: inherit; font-size: 14px; padding: 4px 10px; border: 1px solid var(--rule); border-radius: 8px; background: var(--panel); color: var(--fg); cursor: pointer; }
 .crumb b { font-size: 16px; }
-#add { font: inherit; font-size: 14px; padding: 5px 12px; width: 258px; height: 64px; border: 1px dashed var(--muted); border-radius: 999px; background: var(--panel); color: var(--fg); cursor: pointer; }
+#add { font: inherit; font-size: 14px; padding: 5px 12px; width: 266px; height: 64px; border: 1px dashed var(--muted); border-radius: 999px; background: var(--panel); color: var(--fg); cursor: pointer; }
 
 /* legend */
 .key { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--muted); margin: 0 0 12px; }

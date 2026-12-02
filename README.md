@@ -1,6 +1,6 @@
 # Interstate Migration
 
-IRS tax returns, 2023 → 2024.
+IRS tax returns, 2019 → 2024.
 
 **Live:** [corey.sciu.to/irs-migration](https://corey.sciu.to/irs-migration/)
 
@@ -8,10 +8,11 @@ Built with [Claude Code](https://claude.com/claude-code).
 
 How it's built: [ARCHITECTURE.md](ARCHITECTURE.md).
 
-Treemaps of who lives in each state, by age and income, and what moving between states changed from 2023 to
+Treemaps of who lives in each state, by age and income, and what moving between states changed from 2019 to
 2024, from the IRS Statistics of Income
-[gross migration file](https://www.irs.gov/statistics/soi-tax-stats-migration-data-2023-2024). Pick any states
-(all 50 and DC) to see side by side; switch between 2023, 2024 and the change; size by people or income; click a
+[gross migration files](https://www.irs.gov/statistics/soi-tax-stats-migration-data). Pick any states
+(all 50 and DC) to see side by side; switch between 2019, 2021, 2023 and 2024, or the change over 2019–21,
+2021–23, 2023–24 or 2019–24; size by people or income; click a
 block to zoom every state into the same age group or income band.
 
 ## Development
@@ -25,7 +26,7 @@ npm install && npx playwright install chromium   # first time only
 npm test                                          # unit tests (node --test)
 npm run test:e2e                                  # browser tests, desktop and phone, with accessibility checks
 npm run screenshot                                # refreshes preview.png, used for link previews
-npm run data                                      # re-downloads the IRS file and rewrites data.js
+npm run data                                      # re-downloads the five IRS files and rewrites data.js
 ```
 
-Data: IRS Statistics of Income, U.S. Population Migration Data, 2023–2024 (public domain).
+Data: IRS Statistics of Income, U.S. Population Migration Data, 2019–2020 through 2023–2024 (public domain).

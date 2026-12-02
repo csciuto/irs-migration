@@ -25,7 +25,7 @@ test('2024 keeps every box in place; Change shows the moves', async ({ page }) =
   await expect(card(page, 0).locator('.big')).toHaveText('5.63M people');
   const after = await pos();
   after.forEach((v, i) => expect(Math.abs(v - before[i])).toBeLessThanOrEqual(4));
-  await page.getByRole('button', { name: 'Change', exact: true }).click();
+  await page.getByRole('button', { name: '2023–24', exact: true }).click();
   await expect(card(page, 0).locator('.big')).toHaveText('−30.8K people (−0.54%)');
   await expect(card(page, 0).locator('.tot')).toHaveText('Total: in 114.3K · out 145.2K');
   await expect(page.locator('#key')).toContainText('Lost');
@@ -103,7 +103,7 @@ test('switching the blocks to incomes resets the zoom', async ({ page }) => {
 test('a shared link opens with its settings', async ({ page }) => {
   await page.goto('/?s=CA,TX,NY&view=change&size=agi&nest=inc&zoom=7');
   await expect(page.locator('#pair figure h2')).toHaveText(['California', 'Texas', 'New York']);
-  await expect(page.getByRole('button', { name: 'Change', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: '2023–24', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#zoom-name')).toHaveText('$200K+');
   await expect(card(page, 0).locator('.gtot')).toContainText('$200K+: −');
 });
@@ -148,12 +148,12 @@ test("the strip shows each state's real size side by side, on one scale", async 
   const boxes = await page.locator('.pill').evaluateAll((ps) => ps.map((p) => `${p.offsetWidth}x${p.offsetHeight}`));
   expect(new Set(boxes).size).toBe(1);             // every pill the same size
   const r = await page.locator('.pill .sz circle').evaluateAll((cs) => cs.map((c) => +c.getAttribute('r')));
-  expect(r[0]).toBeCloseTo(26, 1);                 // California is the largest state
+  expect(r[0]).toBeCloseTo(22, 1);                 // California is the largest state
   expect(r[0] > r[1] && r[1] > r[2]).toBe(true);
   expect((r[1] / r[0]) ** 2).toBeCloseTo(5.66 / 31.14, 2);   // area ∝ people
   await page.getByRole('button', { name: 'Income (AGI)' }).click();
   await expect(card(page, 1).locator('.big')).toHaveText('$407.4B income');
-  await expect(page.locator('.pill').nth(1).locator('.pval').first()).toHaveText('$407.4B · −0.90%');
+  await expect(page.locator('.pill').nth(1).locator('.pval').first()).toHaveText('$407.4B · −0.90% ’23–24');
   await clickBlock(page, 1, 6);
   await expect(page.locator('.pill').first().locator('circle')).toHaveCount(2);   // the group, inside the state
   await expect(page.locator('.pill').nth(1).locator('.pval').nth(1)).toHaveText('65+ $89.42B · −0.80%');
@@ -194,7 +194,7 @@ test("the tooltip leads with the number the box's label shows @desktop", async (
   await expect(first).toContainText('Income: $58.4B');
   await expect(first).toContainText('(14.33% of the state)');
   await expect(card(page, 0).locator('.tip div').first()).toHaveClass('shown');
-  await page.getByRole('button', { name: 'Change', exact: true }).click();
+  await page.getByRole('button', { name: '2023–24', exact: true }).click();
   await card(page, 0).locator('rect[data-cell="4-7"]').hover();
   await expect(card(page, 0).locator('.tip .shown')).toContainText('Net:');
 });
@@ -210,7 +210,7 @@ test('title and subtitle', async ({ page }) => {
   await page.goto('/');
   await expect(page).toHaveTitle('Interstate Migration');
   await expect(page.locator('h1')).toHaveText('Interstate Migration');
-  await expect(page.locator('.sub-title')).toHaveText('IRS tax returns, 2023 → 2024');
+  await expect(page.locator('.sub-title')).toHaveText('IRS tax returns, 2019 → 2024');
 });
 
 test('Change view: average income of who left, arrived and stayed', async ({ page }) => {
@@ -233,11 +233,11 @@ test('the numbers: a table per state, and a CSV', async ({ page }) => {
   await page.goto('/?s=MA,RI');
   await page.locator('#numbers summary').click();
   await expect(page.locator('#tables table')).toHaveCount(2);
-  await expect(page.locator('#tables table').first().locator('caption')).toHaveText('Massachusetts');
+  await expect(page.locator('#tables table').first().locator('caption')).toHaveText('Massachusetts, 2023–2024');
   await expect(page.locator('#tables table').first().locator('tbody tr')).toHaveCount(56);
   await expect(page.locator('#tables table').first().locator('tbody tr').first()).toContainText('5,660,009');
   const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download CSV' }).click()]);
-  expect(dl.suggestedFilename()).toBe('interstate-migration-MA-RI.csv');
+  expect(dl.suggestedFilename()).toBe('interstate-migration-MA-RI-2023-2024.csv');
   const text = require('fs').readFileSync(await dl.path(), 'utf8');
   expect(text.split('\n')[1]).toMatch(/^Massachusetts,All ages,All incomes,5660009,/);
   expect(text.trim().split('\n')).toHaveLength(1 + 2 * 56);
@@ -260,4 +260,38 @@ test('pill changes are colored: blue up, orange down', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('.pill').nth(0).locator('.down')).toHaveText('−0.54%');   // Massachusetts
   await expect(page.locator('.pill').nth(1).locator('.up')).toHaveText('+0.28%');     // Florida
+});
+
+test('earlier years, and the change over longer periods', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: '2019', exact: true }).click();
+  await expect(page).toHaveURL(/view=2019/);
+  await expect(card(page, 0).locator('.big')).toHaveText('5.59M people');
+  await expect(page.locator('.pill').nth(0).locator('.pval').first()).toHaveText('5.59M · −1.46% ’19–21');   // a year view names its period
+  await page.getByRole('button', { name: '2019–24', exact: true }).click();
+  await expect(page).toHaveURL(/view=2019-2024/);
+  await expect(page.getByRole('button', { name: '2019', exact: true })).toHaveAttribute('aria-pressed', 'false');
+  await expect(card(page, 0).locator('.big')).toHaveText('−187.4K people (−3.35%)');
+  await expect(card(page, 1).locator('.big')).toHaveText('+832.9K people (+5.01%)');
+  await expect(page.locator('.pill').nth(0).locator('.pval').first()).toHaveText('5.59M · −3.35%');
+  await page.locator('#numbers summary').click();
+  await expect(page.locator('#tables table').first().locator('caption')).toHaveText('Massachusetts, 2019–2024');
+  await page.goto('/?view=change');   // older links open on 2023–24
+  await expect(page.getByRole('button', { name: '2023–24', exact: true })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('pill text is never cut off, even sized by income with the period named', async ({ page }) => {
+  for (const q of ['?s=NY,TX,FL,MA&view=2021&size=agi', '?s=NY,TX,FL&view=2019-2024&size=agi&zoom=6']) {
+    await page.goto('/' + q);
+    await expect(page.locator('.pill')).not.toHaveCount(0);
+    const cut = await page.locator('.pill .pval:not([hidden])').evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent));
+    expect(cut).toEqual([]);
+  }
+});
+
+test('three states and the add button share one row on a desktop @desktop', async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 900 });
+  await page.goto('/?s=MA,FL,RI');
+  const tops = await page.locator('.pill, #add').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
+  expect(new Set(tops).size).toBe(1);
 });

@@ -18,16 +18,17 @@ Dev only: Node's built-in test runner, Playwright + axe-core (browser and access
 ## Files
 
 ```
-index.html          the page: the states strip (circles to scale, add/remove), controls (View, Size by, Blocks),
+index.html          the page: the states strip (circles to scale, add/remove), controls (Year, Change, Size by, Blocks),
                     legend, one card per state
 help.html           notes: how to read the views, what the data covers, the source
 style.css           both pages' styles and theme tokens
-data.js             IRS_COLUMNS and IRS_ROWS (generated)
-migration.js        pure: indexRows() lookup, MEASURES (2023 base, moves in/out), at()/net()/rate(),
+data.js             IRS_YEARS, IRS_COLUMNS and IRS_ROWS, per file: base, in, out (generated)
+migration.js        pure: indexRows() lookup, MEASURES (base, moves in/out per file), YEARS, PERIODS,
+                    periodOf()/yearOf(), at()/movedIn()/movedOut()/net()/rate() over a period,
                     avgIncome() (left / arrived / stayed), tableRows()/toCSV() for the numbers,
                     scaleMax() for the change colors, number formats, readState()/writeState()
 app.js              draws the treemaps, tooltips, button hints, zoom (click, Enter, tap-tap), add/remove states
-scripts/extract.py  downloads 2324inmigall.csv and writes data.js
+scripts/extract.py  downloads the five *inmigall.csv files (2019–20 to 2023–24) and writes data.js
 tests/              migration.test.js (data, measures, formats, URL), page.test.js
 e2e/                smoke, main flows (views, sizes, add/remove, zoom, keyboard, links, tooltips, phone), axe
 ```
@@ -38,7 +39,7 @@ e2e/                smoke, main flows (views, sizes, add/remove, zoom, keyboard,
 flowchart LR
   IRS[IRS 2324inmigall.csv] --> X[scripts/extract.py] --> D[data.js]
   D --> I[migration.js indexRows]
-  I --> M[MEASURES: 2023 base, in, out]
+  I --> M[MEASURES: base, in, out per year]
   M --> A[app.js layout + draw]
   U[URL ?s=MA,FL&view=…] <--> A
   A --> SVG[one SVG treemap per state]
@@ -51,12 +52,15 @@ flowchart LR
 - **A strip for real size.** The row of state pills at the top puts a circle for each state side by side, its
   area the state's total people or income, scaled to the largest state (California); zoomed in, an inner circle is
   the group. Pills also remove a state (×), jump to its card, and end with "+ Add a state".
-- **2023, 2024, change.** The IRS file counts only returns filed in both years. A cell's 2023 size is those that
-  stayed, moved within the state or left (the IRS `nonmig`, `samest` and `outflow` columns); 2024 is the same
-  returns by where they filed in 2024, which is 2023 + moves in − moves out. Income is the `y2_agi` columns (2024
-  returns, 2023 tax year) in both views. The change view keeps the 2023 layout and colors each cell by net ÷ its
-  2023 size.
-- **Boxes stay put between years.** The layout is computed for 2023 and then re-run with 2024 values through
+- **Years and changes.** Each IRS file counts only returns filed in both of its years. data.js keeps, per file
+  (named by its first year), the first-year size (the IRS `nonmig` + `samest` + `outflow` columns), moves in and
+  moves out. 2019, 2021 and 2023 are those first-year sizes; 2024 is 2023 + moves in − moves out. Income is each
+  file's `y2_agi` columns (the second-year returns). A change view sums the moves of every file in the period
+  (2019–24 = all five) and colors each cell by net ÷ its first-year size. Sizes from different files are different
+  sets of returns, so the tooltip shows the starting size, not an end size, except for 2023 → 2024.
+- **Pills in a year view** show the change for the period that starts that year (2024: 2023–24), and name it
+  (’19–21); the Numbers tables and CSV follow the same period.
+- **Boxes stay put between years.** The layout is computed for 2023 and then re-run with the shown year's values through
   `treemapResquarify`, which keeps the arrangement and only resizes, so flipping years shows how small the change is.
 - **Shared color scale.** The darkest change shade is the 90th percentile of |change| among the boxes on screen,
   capped at 6%, so a few tiny cells don't wash out the rest; the legend prints the value.
@@ -72,7 +76,7 @@ flowchart LR
 ## Testing and deploy
 
 - `npm test`: Node's test runner. Pins Massachusetts' totals to the IRS file, checks that every state's income
-  bands and age groups add up to its total, checks 2024 and the change, the color scale, number formats and URL
+  bands and age groups add up to its total, checks 2024, the change and multi-year sums, the color scale, number formats and URL
   round trips.
 - `npm run test:e2e`: Playwright at desktop and phone size, with axe on both pages.
 - Pushing to `main` runs both in GitHub Actions (the shared workflow in
@@ -81,8 +85,8 @@ flowchart LR
 
 ## Known limits
 
-- One year pair (2023 → 2024), and only returns filed in both years: deaths, first-time filers and people who
-  stopped filing are in neither year.
+- Only returns filed in both years of each file: deaths, first-time filers and people who stopped filing are left
+  out, and each file's set differs (2020–21 matched notably fewer). Income isn't adjusted for inflation.
 - The IRS top band is $200K+; millionaires can't be separated out.
 - A state's moves in and out include moves to and from outside the 50 states (abroad, Puerto Rico, military
   addresses overseas): about 3% of moves out and 2% of moves in, per the IRS state-to-state files. The gross file
