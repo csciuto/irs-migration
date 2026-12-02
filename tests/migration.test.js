@@ -147,3 +147,14 @@ test('the numbers table: every cell and total, and its CSV', () => {
   assert.equal(early.people_net, 111808 - 148638);
   assert.match(m.toCSV([early], [2019, 2020]).split('\n')[0], /"People, 2019","People moved in, 2019–2020"/);
 });
+
+test('Trend: each group\'s change in each year, and the every-year CSV headers', () => {
+  const fl = idx.get('FL', 0, 0);
+  assert.deepEqual(m.series(P, fl).map((v) => m.FMT.pct(v, true)), ['+1.01%', '+1.58%', '+1.47%', '+0.66%', '+0.28%']);
+  assert.deepEqual([m.periodOf('trend'), m.yearOf('trend')], [[2023, 2024], '2023']);
+  assert.equal(m.readState('?view=trend', CODES).view, 'trend');
+  const cols = m.tableColumns(null).map(([, h]) => h);
+  assert.deepEqual(cols.slice(0, 5), ['State', 'Years', 'Age', 'Income band', 'People, first year']);
+  assert.ok(cols.every((h) => !/20\d\d/.test(h)));
+  assert.match(m.toCSV(m.tableRows(idx, 'MA', [2019, 2020]).slice(0, 1), null).split('\n')[1], /^Massachusetts,2019–2020,All ages,All incomes,5592644,/);
+});

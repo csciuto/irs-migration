@@ -106,6 +106,14 @@
   }
   const zoomHint = () => (matchMedia('(hover: none)').matches ? 'Tap again to zoom in' : 'Click to zoom in');
 
+  // Tooltip rows for one year's moves; the net (what the label or point shows) first, in bold.
+  function moveRows(m, f, r, p) {
+    const av = avgIncome(r, p), u = (v) => (v == null ? '—' : F.usd(v));
+    return [['Net', f(net(m, r, p), true) + '  (' + F.pct(rate(m, r, p), true) + ' change)', true], ['Moved in', f(movedIn(m, r, p))], ['Moved out', f(movedOut(m, r, p))],
+      [`${p[0]} → ${p[1]}`, f(m.base(r, p[0])) + ' → ' + f(after(m, r, p))],
+      ['Avg income', 'left ' + u(av.left) + ' · arrived ' + u(av.arrived) + ' · stayed ' + u(av.stayed)]];
+  }
+
   // Layout keeps the 2023 arrangement for the other years (resquarify), so switching years leaves every box in place.
   function layout(st, W, H) {
     const m = MEASURES[S.size], D = dims();
@@ -122,6 +130,7 @@
   }
 
   function draw(st, fig, maxRate) {
+    if (S.view === TREND) { drawTrend(st, fig, maxRate); return; }
     const el = fig.querySelector('.tm');
     const m = MEASURES[S.size], f = fmtOf(m), D = dims(), chg = isChange(S.view), yr = yearOf(S.view), p = periodOf(S.view);
     const total = get(st, 0, 0);
@@ -158,12 +167,7 @@
     const heat = (v) => { const t = Math.min(1, Math.abs(v) / maxRate); return { fill: d3.interpolateRgb(neutral, v >= 0 ? inC : outC)(t), ink: t > 0.55 ? '#fff' : 'var(--fg)' }; };
     // tooltip rows; the one the box's label shows (the Size by measure, or the net) comes first, in bold
     const rows = (r) => {
-      if (chg) {
-        const av = avgIncome(r, p), u = (v) => (v == null ? '—' : F.usd(v));
-        return [['Net', f(net(m, r, p), true) + '  (' + F.pct(rate(m, r, p), true) + ' change)', true], ['Moved in', f(movedIn(m, r, p))], ['Moved out', f(movedOut(m, r, p))],
-          [`${p[0]} → ${p[1]}`, f(m.base(r, p[0])) + ' → ' + f(after(m, r, p))],
-          ['Avg income', 'left ' + u(av.left) + ' · arrived ' + u(av.arrived) + ' · stayed ' + u(av.stayed)]];
-      }
+      if (chg) return moveRows(m, f, r, p);
       const share = (mm, fmt, name) => [name, fmt(at(mm, r, yr)) + '  (' + F.pct(at(mm, r, yr) / at(mm, whole, yr)) + ' of ' + wholeName + ')', mm === m];
       const list = [share(P, F.full, 'People'), share(R, F.full, 'Returns'), share(A, F.usd, 'Income')];
       list.sort((a, b) => b[2] - a[2]);
@@ -218,6 +222,77 @@
       const t = svg.append('text').attr('class', 'grp').attr('x', g.x0 + 5).attr('y', g.y0 + 14).style('fill', chg ? 'var(--fg)' : null);
       for (const s of [`${D.oName[o]}  ${v}`, `${D.oShort[o]} ${v}`, D.oShort[o], '']) { t.text(s); if (fits(t, gw)) break; }
       g.children.forEach((c) => leaf(c, o, zoom));
+    });
+  }
+
+  // Trend: each year's net moves as a share of the group, one line per block (zoomed in: the group and each of its
+  // cells) and the state total in bold. Every point is one year's file; nothing is added up across years.
+  const PS = Object.values(PERIODS);
+  const plab = (p) => `${p[0]}–${String(p[1]).slice(2)}`;
+  function trendLines(st) {
+    const D = dims(), full = (o, i) => (S.nest === 'age' ? `${AGES[o]} · ${BRACKETS[i]}` : `${BRACKETS[o]} · ${AGES[i]}`);
+    if (S.zoom != null) {
+      const c = COLORS[S.zoom - 1];
+      return [...D.inner.map((i) => ({ key: `${S.zoom}-${i}`, title: full(S.zoom, i), r: D.cell(st, S.zoom, i), color: c, filter: shade(i, D.inner.length) })),
+        { key: 'g', title: D.oName[S.zoom], r: D.group(st, S.zoom), color: 'var(--fg)', bold: true }];
+    }
+    return [...D.outer.map((o) => ({ key: String(o), o, title: D.oName[o], r: D.group(st, o), color: COLORS[o - 1] })),
+      { key: 'total', title: 'Total', r: get(st, 0, 0), color: 'var(--fg)', bold: true }];
+  }
+  const trendMax = () => {
+    const m = MEASURES[S.size];
+    const all = S.list.flatMap((st) => trendLines(st).flatMap((L) => series(m, L.r).map(Math.abs)));
+    return Math.max(0.005, ...all.filter(Number.isFinite));
+  };
+  const tick = (d) => (d > 0 ? '+' : d < 0 ? '−' : '') + d3.format('.1~f')(Math.abs(d) * 100) + '%';
+
+  function drawTrend(st, fig, yMax) {
+    const el = fig.querySelector('.tm'), m = MEASURES[S.size], f = fmtOf(m), D = dims();
+    const total = get(st, 0, 0), first = PS[0], last = PS[PS.length - 1];
+    const change = (r, p) => `${f(net(m, r, p), true)} (${F.pct(rate(m, r, p), true)})`;
+    fig.querySelector('.big').textContent = `${plab(last)}: ${f(net(m, total, last), true)}${m === A ? ' income' : ' people'} (${F.pct(rate(m, total, last), true)})`;
+    fig.querySelector('.tot').textContent = `${plab(first)}: ${change(total, first)}`;
+    fig.querySelector('.avg').hidden = true;
+    const gt = fig.querySelector('.gtot');
+    gt.hidden = S.zoom == null;
+    if (S.zoom != null) { const g = D.group(st, S.zoom); gt.textContent = `${D.oName[S.zoom]}: ${plab(first)} ${change(g, first)} · ${plab(last)} ${change(g, last)}`; }
+
+    const W = el.clientWidth, H = el.clientHeight, M = { t: 10, r: 12, b: 26, l: 48 };
+    el.replaceChildren();
+    const svg = d3.select(el).append('svg').attr('width', W).attr('height', H).attr('role', 'group')
+      .attr('aria-label', `${NAME[st]}: net moves each year, ${plab(first)} to ${plab(last)}, as a share of each group`);
+    const x = d3.scalePoint(PS.map(plab), [M.l, W - M.r]).padding(0.35);
+    const y = d3.scaleLinear([-yMax, yMax], [H - M.b, M.t]).nice();
+    const ticks = y.ticks(H < 300 ? 4 : 6);
+    svg.append('g').selectAll('line').data(ticks).join('line').attr('x1', M.l).attr('x2', W - M.r).attr('y1', y).attr('y2', y)
+      .style('stroke', (d) => (d === 0 ? 'var(--muted)' : 'var(--rule)'));
+    svg.append('g').selectAll('text').data(ticks).join('text').attr('class', 'ax').attr('x', M.l - 6).attr('y', (d) => y(d) + 4).attr('text-anchor', 'end').text(tick);
+    svg.append('g').selectAll('text').data(PS).join('text').attr('class', 'ax').attr('x', (p) => x(plab(p))).attr('y', H - 8).attr('text-anchor', 'middle').text(plab);
+    const tip = tipper(el), line = d3.line().x((d, k) => x(plab(PS[k]))).y((d) => y(d));
+    const xs = PS.map((p) => x(plab(p)));
+    const nearest = (ev) => { const [px] = d3.pointer(ev, svg.node()); return d3.leastIndex(xs, (a, b) => Math.abs(a - px) - Math.abs(b - px)); };
+    trendLines(st).forEach((L) => {
+      const v = series(m, L.r);
+      const g = svg.append('g').attr('data-line', L.key);
+      g.append('path').attr('d', line(v)).style('fill', 'none').style('stroke', L.color).style('stroke-width', L.bold ? 3 : 2).style('filter', L.filter || null);
+      g.selectAll('circle').data(v).join('circle').attr('cx', (d, k) => xs[k]).attr('cy', y).attr('r', L.bold ? 4 : 3)
+        .style('fill', L.color).style('filter', L.filter || null);
+      const zoom = L.o != null ? () => { tip.hide(); set({ zoom: L.o }); } : null;
+      const show = (ev, k) => {
+        const rows = moveRows(m, f, L.r, PS[k]);
+        tip.show(ev, `${NAME[st]} · ${L.title} · ${PS[k][0]}–${PS[k][1]}`, zoom ? rows.concat([['', zoomHint()]]) : rows);
+      };
+      // a wide invisible stroke to hover, tap or click; unzoomed, each block's line is a button that zooms in
+      const hit = g.append('path').attr('class', 'hit' + (zoom ? ' zoomable' : '')).attr('d', line(v))
+        .on('pointermove', (ev) => { if (ev.pointerType === 'mouse') show(ev, nearest(ev)); })
+        .on('pointerleave', (ev) => { if (ev.pointerType === 'mouse') tip.hide(); })
+        .on('pointerup', (ev) => { if (zoom) tapOrZoom(ev, `${st}-t${L.key}`, (e) => show(e, nearest(e)), zoom); else if (ev.pointerType !== 'mouse') show(ev, nearest(ev)); })
+        .on('click', () => { if (zoom && lastPointer === 'mouse') zoom(); });
+      if (zoom) {
+        hit.attr('tabindex', 0).attr('role', 'button').attr('aria-label', `${L.title}: zoom in`)
+          .on('focus', (ev) => show(ev, PS.length - 1)).on('blur', () => tip.hide())
+          .on('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); zoom(); } });
+      }
     });
   }
 
@@ -307,7 +382,15 @@
     } else {
       const show = S.zoom != null ? [S.zoom] : D.outer;
       const items = show.map((o) => { const s = document.createElement('span'), i = document.createElement('i'); i.style.background = COLORS[o - 1]; s.append(i, D.oName[o]); return s; });
-      k.replaceChildren(...items, label(S.nest === 'age' ? 'Shade: lower → higher income' : 'Shade: younger → older'), label(S.zoom == null ? '% of state' : '% of group'));
+      if (S.view === TREND) {
+        const tot = document.createElement('span'), i = document.createElement('i');
+        i.style.background = 'var(--fg)';
+        tot.append(i, S.zoom == null ? 'Total (bold)' : `All ${D.oName[S.zoom]} (bold)`);
+        k.replaceChildren(...(S.zoom == null ? items : []), tot, label(S.zoom == null ? '' : (S.nest === 'age' ? 'Shade: lower → higher income' : 'Shade: younger → older')), label('Net moves each year, % of the group'));
+        [...k.children].forEach((c) => { if (!c.textContent) c.remove(); });
+      } else {
+        k.replaceChildren(...items, label(S.nest === 'age' ? 'Shade: lower → higher income' : 'Shade: younger → older'), label(S.zoom == null ? '% of state' : '% of group'));
+      }
     }
     $('#bar2').hidden = S.zoom == null;
     $('#zoom-name').textContent = S.zoom != null ? D.oName[S.zoom] : '';
@@ -315,6 +398,7 @@
 
   // The numbers behind the treemaps: one table per chosen state, and the same rows as a CSV download.
   function numbers() {
+    if (S.view === TREND) { trendNumbers(); return; }
     const wrap = $('#tables'), p = periodOf(S.view), COLS = tableColumns(p);
     const money = new Set(['income_start', 'income_in', 'income_out', 'income_net', 'avg_left', 'avg_arrived', 'avg_stayed']);
     const signed = new Set(['people_net', 'income_net']);
@@ -345,11 +429,44 @@
     $('#csv').disabled = !S.list.length;
   }
 
+  // Trend numbers: each line's net moves by year, as on the chart.
+  function trendNumbers() {
+    const m = MEASURES[S.size], f = fmtOf(m);
+    $('#tables').replaceChildren(...S.list.map((st) => {
+      const t = document.createElement('table');
+      const cap = document.createElement('caption');
+      cap.textContent = `${NAME[st]}, net moves by year (${m.unit})`;
+      const head = document.createElement('tr');
+      ['Group', ...PS.map((p) => `${p[0]}–${p[1]}`)].forEach((h) => { const th = document.createElement('th'); th.scope = 'col'; th.textContent = h; head.appendChild(th); });
+      const thead = document.createElement('thead');
+      thead.appendChild(head);
+      const tbody = document.createElement('tbody');
+      trendLines(st).reverse().forEach((L) => {
+        const tr = document.createElement('tr');
+        const th = document.createElement('th');
+        th.scope = 'row';
+        th.textContent = L.title;
+        tr.appendChild(th);
+        PS.forEach((p) => { const td = document.createElement('td'); td.textContent = `${f(net(m, L.r, p), true)} (${F.pct(rate(m, L.r, p), true)})`; tr.appendChild(td); });
+        tbody.appendChild(tr);
+      });
+      t.append(cap, thead, tbody);
+      const box = document.createElement('div');
+      box.className = 'table-wrap';
+      box.tabIndex = 0;
+      box.setAttribute('role', 'region');
+      box.setAttribute('aria-label', NAME[st] + ' numbers');
+      box.appendChild(t);
+      return box;
+    }));
+    $('#csv').disabled = !S.list.length;
+  }
+
   function render() {
     document.querySelectorAll('.seg[data-ctl]').forEach((grp) => grp.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === S[grp.dataset.ctl]))));
     const D = dims(), m = MEASURES[S.size];
     const shown = S.list.flatMap((st) => (S.zoom != null ? D.inner.map((i) => D.cell(st, S.zoom, i)) : D.outer.flatMap((o) => D.inner.map((i) => D.cell(st, o, i)))));
-    const maxRate = scaleMax(m, shown, periodOf(S.view));
+    const maxRate = S.view === TREND ? trendMax() : scaleMax(m, shown, periodOf(S.view));
     strip();
     cards();
     if ($('#numbers').open) numbers();
@@ -378,11 +495,13 @@
   $('#unzoom').addEventListener('click', () => set({ zoom: null }));
   $('#numbers').addEventListener('toggle', () => { if ($('#numbers').open) numbers(); });
   $('#csv').addEventListener('click', () => {
-    const p = periodOf(S.view);
-    const blob = new Blob([toCSV(S.list.flatMap((st) => tableRows(IDX, st, p)), p)], { type: 'text/csv' });
+    // Trend: every year's rows, with a Years column
+    const trend = S.view === TREND, p = trend ? [2019, 2024] : periodOf(S.view);
+    const rows = S.list.flatMap((st) => (trend ? PS.flatMap((q) => tableRows(IDX, st, q)) : tableRows(IDX, st, p)));
+    const blob = new Blob([toCSV(rows, trend ? null : p)], { type: 'text/csv' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `interstate-migration-${S.list.join('-') || 'none'}-${p[0]}-${p[1]}.csv`;
+    a.download = `interstate-migration-${S.list.join('-') || 'none'}-${p[0]}-${p[1]}${trend ? '-by-year' : ''}.csv`;
     document.body.appendChild(a);
     a.click();
     a.remove();

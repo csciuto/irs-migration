@@ -85,6 +85,9 @@ figure { margin: 0; }
 .tm svg .zoomable { cursor: zoom-in; }
 .tm svg .zoomable:focus { outline: none; }
 .tm svg .zoomable:focus-visible { stroke: var(--fg); stroke-width: 3; }
+.tm svg text.ax { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.tm svg path.hit { fill: none; stroke: transparent; stroke-width: 16; pointer-events: stroke; }
+.tm svg path.hit:focus-visible { stroke: var(--fg); stroke-opacity: .15; stroke-width: 16; }
 
 /* tooltips */
 .tip { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--rule); box-shadow: 0 4px 18px rgba(0,0,0,.14); border-radius: 8px; padding: 6px 9px; font-size: 13px; line-height: 1.5; white-space: nowrap; z-index: 5; font-variant-numeric: tabular-nums; }

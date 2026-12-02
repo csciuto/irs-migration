@@ -11,8 +11,8 @@ How it's built: [ARCHITECTURE.md](ARCHITECTURE.md).
 Treemaps of who lives in each state, by age and income, and what moving between states changed from 2019 to
 2024, from the IRS Statistics of Income
 [gross migration files](https://www.irs.gov/statistics/soi-tax-stats-migration-data). Pick any states
-(all 50 and DC) to see side by side; switch between each year from 2019 to 2024, or the change from moves in
-any one year; size by people or income; click a
+(all 50 and DC) to see side by side; switch between each year from 2019 to 2024, the change from moves in
+any one year, or a trend line of every year's change; size by people or income; click a
 block to zoom every state into the same age group or income band.
 
 ## Development

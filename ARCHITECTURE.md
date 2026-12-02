@@ -18,7 +18,7 @@ Dev only: Node's built-in test runner, Playwright + axe-core (browser and access
 ## Files
 
 ```
-index.html          the page: the states strip (circles to scale, add/remove), controls (Year, Change, Size by, Blocks),
+index.html          the page: the states strip (circles to scale, add/remove), controls (Year, Change and Trend, Size by, Blocks),
                     legend, one card per state
 help.html           notes: how to read the views, what the data covers, the source
 style.css           both pages' styles and theme tokens
@@ -27,7 +27,7 @@ migration.js        pure: indexRows() lookup, MEASURES (base, moves in/out per f
                     periodOf()/yearOf(), at()/movedIn()/movedOut()/net()/rate() over a period,
                     avgIncome() (left / arrived / stayed), tableRows()/toCSV() for the numbers,
                     scaleMax() for the change colors, number formats, readState()/writeState()
-app.js              draws the treemaps, tooltips, button hints, zoom (click, Enter, tap-tap), add/remove states
+app.js              draws the treemaps and the Trend line charts, tooltips, button hints, zoom (click, Enter, tap-tap), add/remove states
 scripts/extract.py  downloads the five *inmigall.csv files (2019–20 to 2023–24) and writes data.js
 tests/              migration.test.js (data, measures, formats, URL), page.test.js
 e2e/                smoke, main flows (views, sizes, add/remove, zoom, keyboard, links, tooltips, phone), axe
@@ -60,6 +60,11 @@ flowchart LR
 - **No multi-year changes.** Files are different sets of returns, sorted by that year's age and income (fixed-dollar
   bands that raises and inflation push people across), so a file's end isn't the next file's start and adding
   files up would mix moving with everything else. Only change views measure moving.
+- **Trend.** A line chart per state in place of the treemap: x is the five files, y is each year's net ÷ that
+  year's group (`series()`), one line per block plus the bold total; zoomed in, one per cell plus the group. One
+  y-scale for every card (the largest |rate| on screen). A wide invisible stroke per line takes hover (nearest
+  year), tap and click; block lines are focusable buttons that zoom. Its Numbers table is lines × years, and its
+  CSV is every cell for every year with a Years column (`tableColumns(null)`).
 - **Pills in a year view** show the change starting that year (2024: 2023–24), and name it (’19–20); the Numbers
   tables and CSV follow the same file.
 - **Boxes stay put between years.** The layout is computed for 2023 and then re-run with the shown year's values through
@@ -89,7 +94,8 @@ flowchart LR
 
 - Only returns filed in both years of each file: deaths, first-time filers and people who stopped filing are left
   out, and each file's set differs (2020–21 matched notably fewer). Income isn't adjusted for inflation, and the
-  bands are fixed dollar amounts, so comparing year views mixes moving with raises, inflation and aging.
+  bands are fixed dollar amounts, so comparing year views mixes moving with raises, inflation and aging. Only the
+  totals per cell exist, so neither can be corrected.
 - The IRS top band is $200K+; millionaires can't be separated out.
 - A state's moves in and out include moves to and from outside the 50 states (abroad, Puerto Rico, military
   addresses overseas): about 3% of moves out and 2% of moves in, per the IRS state-to-state files. The gross file
