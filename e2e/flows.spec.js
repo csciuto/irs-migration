@@ -336,3 +336,12 @@ test('Trend: keyboard users tab to a line and press Enter to zoom', async ({ pag
   await page.keyboard.press('Enter');
   await expect(page.locator('#zoom-name')).toHaveText('65+');
 });
+
+test('Trend zoomed in: every line its own shade, each named at its end', async ({ page }) => {
+  await page.goto('/?view=trend&zoom=4');
+  const fig = card(page, 1);
+  await expect(fig.locator('text.lab')).toHaveText(expect.arrayContaining(['$200K+', '<$10K', 'All']));
+  await expect(fig.locator('text.lab')).toHaveCount(8);
+  const colors = await fig.locator('g[data-line] path:not(.hit)').evaluateAll((ps) => ps.map((p) => getComputedStyle(p).stroke));
+  expect(new Set(colors).size).toBe(colors.length);
+});

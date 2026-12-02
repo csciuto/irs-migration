@@ -232,12 +232,14 @@
   function trendLines(st) {
     const D = dims(), full = (o, i) => (S.nest === 'age' ? `${AGES[o]} · ${BRACKETS[i]}` : `${BRACKETS[o]} · ${AGES[i]}`);
     if (S.zoom != null) {
-      const c = COLORS[S.zoom - 1];
-      return [...D.inner.map((i) => ({ key: `${S.zoom}-${i}`, title: full(S.zoom, i), r: D.cell(st, S.zoom, i), color: c, filter: shade(i, D.inner.length) })),
-        { key: 'g', title: D.oName[S.zoom], r: D.group(st, S.zoom), color: 'var(--fg)', bold: true }];
+      // the group's hue from light (young / low income) to dark, spread wide enough to tell apart; each line is labeled
+      const c = COLORS[S.zoom - 1], n = D.inner.length;
+      const ramp = d3.interpolateRgb(d3.interpolateRgb(c, '#fff')(0.6), d3.interpolateRgb(c, '#000')(0.55));
+      return [...D.inner.map((i) => ({ key: `${S.zoom}-${i}`, title: full(S.zoom, i), short: D.iShort[i], r: D.cell(st, S.zoom, i), color: ramp((i - 1) / (n - 1)) })),
+        { key: 'g', title: D.oName[S.zoom], short: 'All', r: D.group(st, S.zoom), color: 'var(--fg)', bold: true }];
     }
-    return [...D.outer.map((o) => ({ key: String(o), o, title: D.oName[o], r: D.group(st, o), color: COLORS[o - 1] })),
-      { key: 'total', title: 'Total', r: get(st, 0, 0), color: 'var(--fg)', bold: true }];
+    return [...D.outer.map((o) => ({ key: String(o), o, title: D.oName[o], short: D.oShort[o], r: D.group(st, o), color: COLORS[o - 1] })),
+      { key: 'total', title: 'Total', short: 'Total', r: get(st, 0, 0), color: 'var(--fg)', bold: true }];
   }
   const trendMax = () => {
     const m = MEASURES[S.size];
@@ -257,7 +259,7 @@
     gt.hidden = S.zoom == null;
     if (S.zoom != null) { const g = D.group(st, S.zoom); gt.textContent = `${D.oName[S.zoom]}: ${plab(first)} ${change(g, first)} · ${plab(last)} ${change(g, last)}`; }
 
-    const W = el.clientWidth, H = el.clientHeight, M = { t: 10, r: 12, b: 26, l: 48 };
+    const W = el.clientWidth, H = el.clientHeight, M = { t: 10, r: 74, b: 26, l: 48 };
     el.replaceChildren();
     const svg = d3.select(el).append('svg').attr('width', W).attr('height', H).attr('role', 'group')
       .attr('aria-label', `${NAME[st]}: net moves each year, ${plab(first)} to ${plab(last)}, as a share of each group`);
@@ -267,16 +269,30 @@
     svg.append('g').selectAll('line').data(ticks).join('line').attr('x1', M.l).attr('x2', W - M.r).attr('y1', y).attr('y2', y)
       .style('stroke', (d) => (d === 0 ? 'var(--muted)' : 'var(--rule)'));
     svg.append('g').selectAll('text').data(ticks).join('text').attr('class', 'ax').attr('x', M.l - 6).attr('y', (d) => y(d) + 4).attr('text-anchor', 'end').text(tick);
-    svg.append('g').selectAll('text').data(PS).join('text').attr('class', 'ax').attr('x', (p) => x(plab(p))).attr('y', H - 8).attr('text-anchor', 'middle').text(plab);
+    // narrow cards: ’19–20 so the five years fit
+    const xlab = x.step() < 62 ? (p) => `’${String(p[0]).slice(2)}–${String(p[1]).slice(2)}` : plab;
+    svg.append('g').selectAll('text').data(PS).join('text').attr('class', 'ax').attr('x', (p) => x(plab(p))).attr('y', H - 8).attr('text-anchor', 'middle').text(xlab);
     const tip = tipper(el), line = d3.line().x((d, k) => x(plab(PS[k]))).y((d) => y(d));
     const xs = PS.map((p) => x(plab(p)));
     const nearest = (ev) => { const [px] = d3.pointer(ev, svg.node()); return d3.leastIndex(xs, (a, b) => Math.abs(a - px) - Math.abs(b - px)); };
-    trendLines(st).forEach((L) => {
+    const lines = trendLines(st);
+    // a name at each line's end, nudged apart so none overlap
+    const ends = lines.map((L, k) => ({ k, y: y(series(m, L.r).at(-1)) })).sort((a, b) => a.y - b.y);
+    for (let pass = 0; pass < 20; pass++) for (let j = 1; j < ends.length; j++) {
+      const gap = ends[j].y - ends[j - 1].y;
+      if (gap < 12) { ends[j - 1].y -= (12 - gap) / 2; ends[j].y += (12 - gap) / 2; }
+    }
+    ends.forEach((e) => {
+      const L = lines[e.k];
+      svg.append('text').attr('class', 'lab' + (L.bold ? ' bold' : '')).attr('x', xs.at(-1) + 9).attr('y', e.y + 4).text(L.short);
+      svg.append('line').attr('x1', xs.at(-1) + 3).attr('x2', xs.at(-1) + 7).attr('y1', y(series(m, L.r).at(-1))).attr('y2', e.y)
+        .style('stroke', L.color).style('stroke-width', 1.5);
+    });
+    lines.forEach((L) => {
       const v = series(m, L.r);
       const g = svg.append('g').attr('data-line', L.key);
-      g.append('path').attr('d', line(v)).style('fill', 'none').style('stroke', L.color).style('stroke-width', L.bold ? 3 : 2).style('filter', L.filter || null);
-      g.selectAll('circle').data(v).join('circle').attr('cx', (d, k) => xs[k]).attr('cy', y).attr('r', L.bold ? 4 : 3)
-        .style('fill', L.color).style('filter', L.filter || null);
+      g.append('path').attr('d', line(v)).style('fill', 'none').style('stroke', L.color).style('stroke-width', L.bold ? 3 : 2);
+      g.selectAll('circle').data(v).join('circle').attr('cx', (d, k) => xs[k]).attr('cy', y).attr('r', L.bold ? 4 : 3).style('fill', L.color);
       const zoom = L.o != null ? () => { tip.hide(); set({ zoom: L.o }); } : null;
       const show = (ev, k) => {
         const rows = moveRows(m, f, L.r, PS[k]);
