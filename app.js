@@ -126,21 +126,23 @@
     const total = get(st, 0, 0);
     const whole = S.zoom != null ? D.group(st, S.zoom) : total;
     const wholeName = S.zoom != null ? 'the group' : 'the state';
-    const moves = (r) => `in ${f(m.in(r))} · out ${f(m.out(r))} · net ${f(net(m, r), true)} (${F.pct(rate(m, r), true)})`;
+    // in the Change view the headline number is the change, written like the block headings: −$3.65B (−0.90%)
+    const change = (r) => `${f(net(m, r), true)} (${F.pct(rate(m, r), true)})`;
+    const inOut = (r) => `in ${f(m.in(r))} · out ${f(m.out(r))}`;
     // the gray line: whatever the bold total above it doesn't already say
     const sizes = (r) => [m !== P && `${F.cnt(at(P, r, yr))} people`, `${F.cnt(at(R, r, yr))} returns`, m !== A && F.usd(at(A, r, yr))].filter(Boolean).join(' · ');
-    fig.querySelector('.tot').textContent = chg ? 'Total moves: ' + moves(total) : `${yr}: ${sizes(total)}`;
+    fig.querySelector('.tot').textContent = chg ? 'Total: ' + inOut(total) : `${yr}: ${sizes(total)}`;
     const avgEl = fig.querySelector('.avg'), av = avgIncome(S.zoom != null ? D.group(st, S.zoom) : total);
     avgEl.hidden = !chg;
     avgEl.textContent = `${S.zoom != null ? D.oName[S.zoom] + ' avg' : 'Avg'} income: left ${F.usd(av.left)} · arrived ${F.usd(av.arrived)} · stayed ${F.usd(av.stayed)}`;
     // the state's total, in bold
     const big = at(m, total, yr), what = m === A ? ' income' : ' people';
-    fig.querySelector('.big').textContent = f(big) + what + (chg ? ' in 2023' : '');
+    fig.querySelector('.big').textContent = chg ? `${f(net(m, total), true)}${what} (${F.pct(rate(m, total), true)})` : f(big) + what;
     const gt = fig.querySelector('.gtot');
     gt.hidden = S.zoom == null;
     if (S.zoom != null) {
       const g = whole, share = (mm) => F.pct0(at(mm, g, yr) / at(mm, total, yr));
-      gt.textContent = (chg ? `${D.oName[S.zoom]} moves: ` + moves(g) : `${D.oName[S.zoom]}: `
+      gt.textContent = (chg ? `${D.oName[S.zoom]}: ${change(g)} · ${inOut(g)}` : `${D.oName[S.zoom]}: `
         + `${F.cnt(at(P, g, yr))} people (${share(P)}) · ${F.cnt(at(R, g, yr))} returns (${share(R)}) · ${F.usd(at(A, g, yr))} (${share(A)})`);
     }
 
