@@ -135,6 +135,7 @@
   }
 
   function draw(st, fig, maxRate) {
+    if (S.view === TREND) { drawTrend(st, fig, maxRate); return; }
     const el = fig.querySelector('.tm');
     fig.querySelector('.big').hidden = fig.querySelector('.tot').hidden = false;
     const m = MEASURES[S.size], f = fmtOf(m), D = dims(), chg = isChange(S.view), yr = yearOf(S.view), p = periodOf(S.view);
@@ -230,6 +231,93 @@
     });
   }
 
+  // Trend: each year's net moves as a share of the group, one line per block (zoomed in: the group and each of its
+  // cells) and the state total in bold. Every point is one year's file; nothing is added up across years.
+  const PS = Object.values(PERIODS);
+  const plab = (p) => `${p[0]}–${String(p[1]).slice(2)}`;
+  function trendLines(st) {
+    const D = dims(), full = (o, i) => (S.nest === 'age' ? `${AGES[o]} · ${BRACKETS[i]}` : `${BRACKETS[o]} · ${AGES[i]}`);
+    if (S.zoom != null) {
+      // the group's hue from light (young / low income) to dark, spread wide enough to tell apart; each line is labeled
+      const c = COLORS[S.zoom - 1], n = D.inner.length;
+      const ramp = d3.interpolateRgb(d3.interpolateRgb(c, '#fff')(0.6), d3.interpolateRgb(c, '#000')(0.55));
+      return [...D.inner.map((i) => ({ key: `${S.zoom}-${i}`, title: full(S.zoom, i), short: D.iShort[i], r: D.cell(st, S.zoom, i), color: ramp((i - 1) / (n - 1)) })),
+        { key: 'g', title: D.oName[S.zoom], short: 'All', r: D.group(st, S.zoom), color: 'var(--fg)', bold: true }];
+    }
+    return [...D.outer.map((o) => ({ key: String(o), o, title: D.oName[o], short: D.oShort[o], r: D.group(st, o), color: COLORS[o - 1] })),
+      { key: 'total', title: 'Total', short: 'Total', r: get(st, 0, 0), color: 'var(--fg)', bold: true }];
+  }
+  const trendMax = () => {
+    const m = MEASURES[S.size];
+    const all = S.list.flatMap((st) => trendLines(st).flatMap((L) => series(m, L.r).map(Math.abs)));
+    return Math.max(0.005, ...all.filter(Number.isFinite));
+  };
+  const tick = (d) => (d > 0 ? '+' : d < 0 ? '−' : '') + d3.format('.1~f')(Math.abs(d) * 100) + '%';
+
+  function drawTrend(st, fig, yMax) {
+    const el = fig.querySelector('.tm'), m = MEASURES[S.size], f = fmtOf(m), D = dims();
+    const first = PS[0], last = PS[PS.length - 1];
+    // just the state's name: the bold line, its label and the tooltips carry the numbers
+    fig.querySelectorAll('.big, .tot, .avg, .gtot').forEach((e) => { e.hidden = true; });
+
+    const W = el.clientWidth, H = el.clientHeight, M = { t: 10, r: 74, b: 26, l: 48 };
+    el.replaceChildren();
+    const svg = d3.select(el).append('svg').attr('width', W).attr('height', H).attr('role', 'group')
+      .attr('aria-label', `${NAME[st]}: net moves each year, ${plab(first)} to ${plab(last)}, as a share of each group`);
+    const x = d3.scalePoint(PS.map(plab), [M.l, W - M.r]).padding(0.35);
+    const y = d3.scaleLinear([-yMax, yMax], [H - M.b, M.t]).nice();
+    const ticks = y.ticks(H < 300 ? 4 : 6);
+    svg.append('g').selectAll('line').data(ticks).join('line').attr('x1', M.l).attr('x2', W - M.r).attr('y1', y).attr('y2', y)
+      .style('stroke', (d) => (d === 0 ? 'var(--muted)' : 'var(--rule)'));
+    svg.append('g').selectAll('text').data(ticks).join('text').attr('class', 'ax').attr('x', M.l - 6).attr('y', (d) => y(d) + 4).attr('text-anchor', 'end').text(tick);
+    // narrow cards: ’19–20 so the five years fit
+    const xlab = x.step() < 62 ? (p) => `’${String(p[0]).slice(2)}–${String(p[1]).slice(2)}` : plab;
+    svg.append('g').selectAll('text').data(PS).join('text').attr('class', 'ax').attr('x', (p) => x(plab(p))).attr('y', H - 8).attr('text-anchor', 'middle').text(xlab);
+    const tip = tipper(el), line = d3.line().defined(Number.isFinite).x((d, k) => x(plab(PS[k]))).y((d) => y(d));
+    const xs = PS.map((p) => x(plab(p)));
+    const nearest = (ev) => { const [px] = d3.pointer(ev, svg.node()); return d3.leastIndex(xs, (a, b) => Math.abs(a - px) - Math.abs(b - px)); };
+    const lines = trendLines(st);
+    // a name at each line's end, nudged apart so none overlap
+    const ends = lines.map((L, k) => ({ k, y: y(series(m, L.r).findLast(Number.isFinite) ?? 0) })).sort((a, b) => a.y - b.y);
+    for (let pass = 0; pass < 20; pass++) for (let j = 1; j < ends.length; j++) {
+      const gap = ends[j].y - ends[j - 1].y;
+      if (gap < 12) { ends[j - 1].y -= (12 - gap) / 2; ends[j].y += (12 - gap) / 2; }
+    }
+    ends.forEach((e) => {
+      const L = lines[e.k];
+      svg.append('text').attr('class', 'lab' + (L.bold ? ' bold' : '')).attr('x', xs.at(-1) + 9).attr('y', e.y + 4).text(L.short);
+      svg.append('line').attr('x1', xs.at(-1) + 3).attr('x2', xs.at(-1) + 7).attr('y1', y(series(m, L.r).findLast(Number.isFinite) ?? 0)).attr('y2', e.y)
+        .style('stroke', L.color).style('stroke-width', 1.5);
+    });
+    lines.forEach((L) => {
+      const v = series(m, L.r);
+      const g = svg.append('g').attr('data-line', L.key);
+      g.append('path').attr('d', line(v)).style('fill', 'none').style('stroke', L.color).style('stroke-width', L.bold ? 3 : 2);
+      // hollow where moves in or out were under 10 returns (published as 0): that year's value is approximate
+      const pts = v.map((d, k) => ({ d, k, few: Object.values(hidden(L.r, PS[k])).some(Boolean) })).filter((q) => Number.isFinite(q.d));
+      g.selectAll('circle').data(pts).join('circle').attr('cx', (q) => xs[q.k]).attr('cy', (q) => y(q.d)).attr('r', (q) => (q.few ? 3.5 : L.bold ? 4 : 3))
+        .attr('class', (q) => (q.few ? 'few' : null))
+        .style('fill', (q) => (q.few ? 'var(--panel)' : L.color)).style('stroke', L.color).style('stroke-width', (q) => (q.few ? 1.5 : 0));
+      const zoom = L.o != null ? () => { tip.hide(); set({ zoom: L.o }); } : null;
+      const show = (ev, k) => {
+        const rows = moveRows(m, f, L.r, PS[k]);
+        tip.show(ev, `${NAME[st]} · ${L.title} · ${PS[k][0]}–${PS[k][1]}`, zoom ? rows.concat([['', zoomHint()]]) : rows);
+      };
+      // a wide invisible stroke to hover, tap or click; unzoomed, each block's line is a button that zooms in
+      const hit = g.append('path').attr('class', 'hit' + (zoom ? ' zoomable' : '')).attr('d', line(v))
+        .on('pointermove', (ev) => { if (ev.pointerType === 'mouse') show(ev, nearest(ev)); })
+        .on('pointerleave', (ev) => { if (ev.pointerType === 'mouse') tip.hide(); })
+        .on('pointerup', (ev) => { if (zoom) tapOrZoom(ev, `${st}-t${L.key}`, (e) => show(e, nearest(e)), zoom); else if (ev.pointerType !== 'mouse') show(ev, nearest(ev)); })
+        .on('click', () => { if (zoom && lastPointer === 'mouse') zoom(); });
+      if (zoom) {
+        hit.attr('tabindex', 0).attr('role', 'button').attr('aria-label', `${L.title}: zoom in`)
+          // keyboard focus only: a tap also focuses the line, after the tap, and would replace the tapped year
+          .on('focus', (ev) => { if (ev.target.matches(':focus-visible')) show(ev, PS.length - 1); }).on('blur', () => tip.hide())
+          .on('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); zoom(); } });
+      }
+    });
+  }
+
   function cards() {
     if (!S.list.length) {
       const p = document.createElement('p');
@@ -316,7 +404,18 @@
     } else {
       const show = S.zoom != null ? [S.zoom] : D.outer;
       const items = show.map((o) => { const s = document.createElement('span'), i = document.createElement('i'); i.style.background = COLORS[o - 1]; s.append(i, D.oName[o]); return s; });
-      k.replaceChildren(...items, label(S.nest === 'age' ? 'Shade: lower → higher income' : 'Shade: younger → older'), label(S.zoom == null ? '% of state' : '% of group'));
+      if (S.view === TREND) {
+        const tot = document.createElement('span'), i = document.createElement('i');
+        i.style.background = 'var(--fg)';
+        tot.append(i, S.zoom == null ? 'Total (bold)' : `All ${D.oName[S.zoom]} (bold)`);
+        const few = document.createElement('span');
+        few.innerHTML = '<svg width="11" height="11" aria-hidden="true"><circle cx="5.5" cy="5.5" r="4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>';
+        few.append('Under 10 moved in or out');
+        k.replaceChildren(...(S.zoom == null ? items : []), tot, few, label(S.zoom == null ? '' : (S.nest === 'age' ? 'Shade: lower → higher income' : 'Shade: younger → older')), label('Net moves each year, % of the group'));
+        [...k.children].forEach((c) => { if (!c.textContent) c.remove(); });
+      } else {
+        k.replaceChildren(...items, label(S.nest === 'age' ? 'Shade: lower → higher income' : 'Shade: younger → older'), label(S.zoom == null ? '% of state' : '% of group'));
+      }
     }
     $('#bar2').hidden = S.zoom == null;
     $('#zoom-name').textContent = S.zoom != null ? D.oName[S.zoom] : '';
@@ -324,6 +423,7 @@
 
   // The numbers behind the treemaps: one table per chosen state, and the same rows as a CSV download.
   function numbers() {
+    if (S.view === TREND) { trendNumbers(); return; }
     const wrap = $('#tables'), p = periodOf(S.view), COLS = tableColumns(p);
     const money = new Set(['income_start', 'income_in', 'income_out', 'income_net', 'avg_left', 'avg_arrived', 'avg_stayed']);
     const signed = new Set(['people_net', 'income_net']);
@@ -361,11 +461,48 @@
     $('#csv').disabled = !S.list.length;
   }
 
+  // Trend numbers: each line's net moves by year, as on the chart.
+  function trendNumbers() {
+    const m = MEASURES[S.size], f = fmtOf(m);
+    $('#tables').replaceChildren(...S.list.map((st) => {
+      const t = document.createElement('table');
+      const cap = document.createElement('caption');
+      cap.textContent = `${NAME[st]}, net moves by year (${m.unit})`;
+      const head = document.createElement('tr');
+      ['Group', ...PS.map((p) => `${p[0]}–${p[1]}`)].forEach((h) => { const th = document.createElement('th'); th.scope = 'col'; th.textContent = h; head.appendChild(th); });
+      const thead = document.createElement('thead');
+      thead.appendChild(head);
+      const tbody = document.createElement('tbody');
+      trendLines(st).reverse().forEach((L) => {
+        const tr = document.createElement('tr');
+        const th = document.createElement('th');
+        th.scope = 'row';
+        th.textContent = L.title;
+        tr.appendChild(th);
+        PS.forEach((p) => {
+          const td = document.createElement('td'), h = hidden(L.r, p);
+          td.textContent = `${h.in || h.out ? '≈ ' : ''}${f(net(m, L.r, p), true)} (${F.pct(rate(m, L.r, p), true)})`;
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+      t.append(cap, thead, tbody);
+      const box = document.createElement('div');
+      box.className = 'table-wrap';
+      box.tabIndex = 0;
+      box.setAttribute('role', 'region');
+      box.setAttribute('aria-label', NAME[st] + ' numbers');
+      box.appendChild(t);
+      return box;
+    }));
+    $('#csv').disabled = !S.list.length;
+  }
+
   function render() {
     document.querySelectorAll('.seg[data-ctl]').forEach((grp) => grp.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === S[grp.dataset.ctl]))));
     const D = dims(), m = MEASURES[S.size];
     const shown = S.list.flatMap((st) => (S.zoom != null ? D.inner.map((i) => D.cell(st, S.zoom, i)) : D.outer.flatMap((o) => D.inner.map((i) => D.cell(st, o, i)))));
-    const maxRate = scaleMax(m, shown, periodOf(S.view));
+    const maxRate = S.view === TREND ? trendMax() : scaleMax(m, shown, periodOf(S.view));
     strip();
     cards();
     if ($('#numbers').open) numbers();
@@ -381,8 +518,8 @@
 
   hints();
   document.addEventListener('pointerdown', (e) => {
-    // a tap outside the boxes forgets the first tap and hides the numbers
-    if (e.pointerType !== 'mouse' && !e.target.closest('.tm rect')) { lastTap = null; document.querySelectorAll('.tm .tip').forEach((t) => { t.hidden = true; }); }
+    // a tap outside the boxes (or Trend's lines) forgets the first tap and hides the numbers
+    if (e.pointerType !== 'mouse' && !e.target.closest('.tm rect, .tm path.hit')) { lastTap = null; document.querySelectorAll('.tm .tip').forEach((t) => { t.hidden = true; }); }
   });
   document.querySelectorAll('.seg[data-ctl]').forEach((grp) => grp.addEventListener('click', (e) => {
     const b = e.target.closest('button[data-v]');
@@ -395,12 +532,13 @@
   $('#unzoom').addEventListener('click', () => set({ zoom: null }));
   $('#numbers').addEventListener('toggle', () => { if ($('#numbers').open) numbers(); });
   $('#csv').addEventListener('click', () => {
-    const p = periodOf(S.view);
-    const rows = S.list.flatMap((st) => tableRows(IDX, st, p));
-    const blob = new Blob([toCSV(rows, p)], { type: 'text/csv' });
+    // Trend: every year's rows, with a Years column
+    const trend = S.view === TREND, p = trend ? [2019, 2024] : periodOf(S.view);
+    const rows = S.list.flatMap((st) => (trend ? PS.flatMap((q) => tableRows(IDX, st, q)) : tableRows(IDX, st, p)));
+    const blob = new Blob([toCSV(rows, trend ? null : p)], { type: 'text/csv' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `interstate-migration-${S.list.join('-') || 'none'}-${p[0]}-${p[1]}.csv`;
+    a.download = `interstate-migration-${S.list.join('-') || 'none'}-${p[0]}-${p[1]}${trend ? '-by-year' : ''}.csv`;
     document.body.appendChild(a);
     a.click();
     a.remove();
