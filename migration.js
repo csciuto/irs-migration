@@ -38,9 +38,11 @@ const MEASURES = { people: measure('people', 1, 'people'), agi: measure('agi_k',
 const YEARS = ['2019', '2020', '2021', '2022', '2023', '2024'];
 const PERIODS = Object.fromEntries([2019, 2020, 2021, 2022, 2023].map((y) => [`${y}-${y + 1}`, [y, y + 1]]));
 const isChange = (view) => view in PERIODS;
-// the period a view's change refers to: its own, or for a year, the one that starts (2024: ends) there
-const periodOf = (view) => PERIODS[view] || (view === '2024' ? [2023, 2024] : [Number(view), Number(view) + 1]);
-const yearOf = (view) => String(isChange(view) ? PERIODS[view][0] : view);
+// Trend: every year's change side by side, one line per group (each point is still one file)
+const TREND = 'trend';
+// the period a view's change refers to: its own, or for a year, the one that starts (2024: ends) there; Trend: the latest
+const periodOf = (view) => PERIODS[view] || (view === '2024' || view === TREND ? [2023, 2024] : [Number(view), Number(view) + 1]);
+const yearOf = (view) => (view === TREND ? '2023' : String(isChange(view) ? PERIODS[view][0] : view));
 
 const at = (m, r, year) => (Number(year) === 2024 ? after(m, r, [2023, 2024]) : m.base(r, Number(year)));
 // a period's file: [2019, 2020] is the 2019–20 file
@@ -56,6 +58,8 @@ const hidden = (r, p = [2023, 2024]) => {
 };
 // the same returns at the end of the period: start + in − out (not the next file's start, which is other returns)
 const after = (m, r, p = [2023, 2024]) => m.base(r, p[0]) + net(m, r, p);
+// a group's change in each year, as a share of that year's group
+const series = (m, r) => Object.values(PERIODS).map((p) => rate(m, r, p));
 
 // Average income per return of those who left the state, arrived in it, and stayed (including those who moved
 // within the state), in a period's file. null where a group has no returns.
@@ -145,7 +149,7 @@ const FMT = { usd, cnt, full, pct, pct0, pctBox };
 
 // Page state, all of it in the URL: ?s=MA,FL&view=2020-2021&size=agi&nest=inc&zoom=7
 const DEFAULT_STATES = ['MA', 'FL'];
-const VIEWS = [...YEARS, ...Object.keys(PERIODS)];
+const VIEWS = [...YEARS, ...Object.keys(PERIODS), TREND];
 const SIZES = ['people', 'agi'];
 const NESTS = ['age', 'inc'];
 const outerCount = (nest) => (nest === 'age' ? 6 : 7);
@@ -180,5 +184,5 @@ function writeState(s) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { BRACKETS, AGES, B_SHORT, A_SHORT, toObjects, indexRows, MEASURES, YEARS, PERIODS, isChange, hidden, periodOf, yearOf, at, after, movedIn, movedOut, net, rate, avgIncome, tableColumns, tableRows, toCSV, scaleMax, FMT, DEFAULT_STATES, readState, writeState };
+  module.exports = { BRACKETS, AGES, B_SHORT, A_SHORT, toObjects, indexRows, MEASURES, YEARS, PERIODS, isChange, TREND, series, hidden, periodOf, yearOf, at, after, movedIn, movedOut, net, rate, avgIncome, tableColumns, tableRows, toCSV, scaleMax, FMT, DEFAULT_STATES, readState, writeState };
 }

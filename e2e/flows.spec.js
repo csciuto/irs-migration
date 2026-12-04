@@ -296,3 +296,81 @@ test('three states and the add button share one row on a desktop @desktop', asyn
   const tops = await page.locator('.pill, #add').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
   expect(new Set(tops).size).toBe(1);
 });
+
+test('Trend: a line per block and the total, each point one year', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Trend', exact: true }).click();
+  await expect(page).toHaveURL(/view=trend/);
+  await expect(card(page, 0).locator('g[data-line]')).toHaveCount(7);            // six age groups and the total
+  await expect(card(page, 0).locator('g[data-line="total"] circle')).toHaveCount(5);
+  await expect(card(page, 0).locator('.big')).toBeHidden();                       // just the name: the lines carry the numbers
+  await expect(card(page, 0).locator('.tot')).toBeHidden();
+  await expect(page.locator('#key')).toContainText('Net moves each year, % of the group');
+  await page.locator('#numbers summary').click();
+  const fl = page.locator('#tables table').nth(1);
+  await expect(fl.locator('caption')).toHaveText('Florida, net moves by year (people)');
+  await expect(fl.locator('tbody tr').first()).toHaveText(/^Total\+167.5K \(\+1.01%\)\+259.3K \(\+1.58%\)/);
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download CSV' }).click()]);
+  expect(dl.suggestedFilename()).toBe('interstate-migration-MA-FL-2019-2024-by-year.csv');
+  const text = require('fs').readFileSync(await dl.path(), 'utf8').trim().split('\n');
+  expect(text).toHaveLength(1 + 2 * 5 * 56);
+  expect(text[0]).toMatch(/^State,Years,Age,Income band,"People, first year",/);
+});
+
+test('Trend: hover a line for that year, click it to zoom @desktop', async ({ page }) => {
+  await page.goto('/?view=trend');
+  const fl = card(page, 1);
+  const pt = fl.locator('g[data-line="5"] circle').nth(1);                         // 55–64, 2020–21: on its own, above the rest
+  await pt.hover({ force: true });
+  await expect(fl.locator('.tip')).toContainText('Florida · 55–64 · 2020–2021');
+  await expect(fl.locator('.tip .shown')).toContainText('% change)');
+  await pt.click({ force: true });
+  await expect(page.locator('#zoom-name')).toHaveText('55–64');
+  await expect(fl.locator('g[data-line]')).toHaveCount(8);                         // seven bands and the group
+  await expect(page).toHaveURL(/zoom=5/);
+});
+
+test('Trend: keyboard users tab to a line and press Enter to zoom', async ({ page }) => {
+  await page.goto('/?view=trend');
+  await card(page, 0).locator('g[data-line="6"] path.hit').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#zoom-name')).toHaveText('65+');
+});
+
+test('Trend zoomed in: every line its own shade, each named at its end', async ({ page }) => {
+  await page.goto('/?view=trend&zoom=4');
+  const fig = card(page, 1);
+  await expect(fig.locator('text.lab')).toHaveCount(8);
+  expect(await fig.locator('text.lab').allTextContents()).toEqual(expect.arrayContaining(['$200K+', '<$10K', 'All']));
+  const colors = await fig.locator('g[data-line] path:not(.hit)').evaluateAll((ps) => ps.map((p) => getComputedStyle(p).stroke));
+  expect(new Set(colors).size).toBe(colors.length);
+});
+
+test('Trend: moves under 10 returns show as hollow points and say so @desktop', async ({ page }) => {
+  await page.goto('/?s=NH&view=trend&nest=inc&zoom=7');
+  const fig = card(page, 0);
+  const pt = fig.locator('g[data-line="7-1"] circle.few').first();
+  await expect(pt).toBeVisible();
+  await pt.hover({ force: true });
+  await expect(fig.locator('.tip')).toContainText('under 10 returns');
+  await expect(fig.locator('.tip')).toContainText('IRS: under 10 counted in another band');
+  await expect(page.locator('#key')).toContainText('Under 10 moved in or out');
+  await page.goto('/?s=NH&view=2022-2023&nest=inc&zoom=7');
+  await page.locator('#numbers summary').click();
+  const row = page.locator('#tables tbody tr').filter({ hasText: 'Under 26' }).filter({ hasText: '$200K+' });
+  await expect(row.locator('td').nth(5)).toHaveText('<10');                      // returns moved in
+});
+
+test('Trend on a phone: a tap shows that year, a second tap zooms', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'phone only');
+  await page.goto('/?view=trend');
+  const fig = card(page, 0);
+  const pt = fig.locator('g[data-line="1"] circle').nth(1);                         // Massachusetts, under 26, 2020–21
+  await pt.scrollIntoViewIfNeeded();
+  const bb = await pt.boundingBox(), x = bb.x + bb.width / 2, y = bb.y + bb.height / 2;
+  await page.touchscreen.tap(x, y);
+  await expect(fig.locator('.tip b')).toHaveText('Massachusetts · Under 26 · 2020–2021');   // not replaced by the last year
+  await expect(fig.locator('.tip')).toContainText('Tap again to zoom in');
+  await page.touchscreen.tap(x, y);
+  await expect(page).toHaveURL(/zoom=1/);
+});
